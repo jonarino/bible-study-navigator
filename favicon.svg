@@ -1,5 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" fill="#0f1419"/>
-  <path d="M8 10h16v2H8zm0 4h16v2H8zm0 4h12v2H8z" fill="#e6e6e6"/>
-  <path d="M20 18h2v6h-2z M17 21h8v2h-8z" fill="#4a90d9"/>
+  <rect width="32" height="32" rx="6" fill="#0f1419"/>
+  <path d="M6 10h20c1 0 2 1 2 2v10c0 1-1 2-2 2H6c-1 0-2-1-2-2V12c0-1 1-2 2-2z" fill="#1a2332"/>
+  <path d="M16 10v14" stroke="#c9a227" stroke-width="1.5"/>
+  <path d="M8 12h6v8H8z M18 12h6v8h-6z" fill="#f5e6c8"/>
+  <path d="M9 14h4 M9 16h4 M9 18h3 M19 14h4 M19 16h4 M19 18h3" stroke="#8b6914" stroke-width="0.8"/>
+  <ellipse cx="16" cy="8" rx="6" ry="3" fill="#f0d060" opacity="0.8"/>
+  <ellipse cx="16" cy="7" rx="4" ry="2" fill="#ffeaa0" opacity="0.6"/>
 </svg>
