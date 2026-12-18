@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bible Study Navigator</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <style>
   :root {
@@ -83,6 +84,8 @@ const pinnedContainer = document.getElementById('pinned-verses');
 async function loadNotes() {
   const res = await fetch('notes.json');
   notes = await res.json();
+  // Sort by date descending (most recent first)
+  notes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   renderNoteList(notes);
   if (notes.length) selectNote(notes[0]);
 }
@@ -113,13 +116,13 @@ function linkScriptureRefs() {
   let html = content.innerHTML;
   // Capture ranges with hyphen, en-dash, or em-dash
   const bookPattern = '(?:1|2|3)?\\s?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|John|Jude|Revelation)';
-  const rangeChar = '[-–—]'; // hyphen, en-dash, em-dash
+  const rangeChar = '[-\u2013\u2014]'; // hyphen, en-dash, em-dash
   const regex = new RegExp(`\\b(${bookPattern})\\s+(\\d+)(?::(\\d+)(?:${rangeChar}(\\d+))?)?\\b|\\b(\\d+):(\\d+)(?:${rangeChar}(\\d+))?\\b`, 'gi');
   
   html = html.replace(regex, (match, book, chapter, verse, end, shortCh, shortV, shortEnd) => {
-    let ref = match.trim().replace(/[–—]/g, '-'); // normalize to hyphen for API
+    let ref = match.trim().replace(/[\u2013\u2014]/g, '-'); // normalize to hyphen for API
     if (shortCh && currentNote) {
-      const base = currentNote.passage.split(/[\s:-]/)[0] || 'Ephesians';
+      const base = currentNote.passage.split(/[\\s:-]/)[0] || 'Ephesians';
       ref = `${base} ${shortCh}:${shortV}${shortEnd ? '-' + shortEnd : ''}`;
     }
     return `<span class="scripture-link" data-ref="${ref}">${match}</span>`;
@@ -133,7 +136,7 @@ function linkScriptureRefs() {
 async function loadVerse(ref) {
   versePanel.classList.add('open');
   // Normalize for bible-api.com: spaces to +, keep colon and hyphen
-  const clean = ref.replace(/\s+/g, '+').replace(/[–—]/g, '-');
+  const clean = ref.replace(/\\s+/g, '+').replace(/[\u2013\u2014]/g, '-');
   try {
     const res = await fetch(`https://bible-api.com/${clean}?translation=kjv`);
     if (!res.ok) throw new Error('bad ref');
@@ -167,9 +170,9 @@ function showGraph() {
       tagMap[t].push(note);
     });
     // Simple extraction of refs from content
-    const matches = note.content.match(/([A-Za-z0-9\s]+)\s+\d+:\d+(?:[-–—]\d+)?/g) || [];
+    const matches = note.content.match(/([A-Za-z0-9\\s]+)\\s+\\d+:\\d+(?:[-\u2013\u2014]\\d+)?/g) || [];
     matches.forEach(m => {
-      const norm = m.trim().replace(/\s+/g, ' ').replace(/[–—]/g, '-');
+      const norm = m.trim().replace(/\\s+/g, ' ').replace(/[\u2013\u2014]/g, '-');
       if (!passageMap[norm]) passageMap[norm] = [];
       if (!passageMap[norm].some(n => n.id === note.id)) passageMap[norm].push(note);
     });
