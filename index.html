@@ -157,15 +157,18 @@
   }
   #verse-content { flex: 1; overflow-y: auto; padding: 16px; font-size: 15px; line-height: 1.7; }
   #verse-content .ref { font-weight: 600; color: var(--accent); margin-bottom: 8px; }
-  .pinned {
+  .verse-card {
     background: #21262d;
-    border: 1px solid var(--accent);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 14px;
     margin-bottom: 14px;
+  }
+  .verse-card.pinned {
+    border-color: var(--accent);
     box-shadow: var(--shadow);
   }
-  .pinned button { margin-top: 8px; font-size: 12px; padding: 4px 10px; }
+  .verse-card button { margin-top: 8px; font-size: 12px; padding: 4px 10px; margin-right: 6px; }
   #graph-view { padding: 8px 0; }
   .graph-section { margin-bottom: 28px; }
   .graph-section h3 { margin-top: 0; font-size: 1.1em; }
@@ -238,7 +241,7 @@
     <button id="close-verses">✕</button>
   </div>
   <div id="verse-content">
-    <p style="color:var(--muted); font-size:14px;">Click any scripture reference (including ranges) to load the full passage.</p>
+    <p style="color:var(--muted); font-size:14px;">Click any scripture reference (including ranges) to load the full passage. Pin the ones you want to keep.</p>
     <div id="pinned-verses"></div>
   </div>
 </div>
@@ -400,7 +403,7 @@ async function loadVerse(ref) {
     if (!res.ok) throw new Error('bad ref');
     const data = await res.json();
     const div = document.createElement('div');
-    div.className = 'pinned';
+    div.className = 'verse-card';
     let text = data.text || '';
     if (data.verses && data.verses.length > 1) {
       text = data.verses.map(v => `<strong>${v.verse}</strong> ${v.text}`).join('<br>');
@@ -408,13 +411,27 @@ async function loadVerse(ref) {
       text = text.replace(/\n/g, '<br>');
     }
     div.innerHTML = `<div class="ref">${data.reference || ref} (KJV)</div><div>${text}</div>
-      <button onclick="this.parentElement.remove()">Unpin</button>`;
+      <button class="pin-btn">Pin</button>
+      <button class="remove-btn">Remove</button>`;
+    div.querySelector('.pin-btn').onclick = () => {
+      div.classList.add('pinned');
+      div.querySelector('.pin-btn').textContent = 'Pinned';
+      div.querySelector('.pin-btn').disabled = true;
+    };
+    div.querySelector('.remove-btn').onclick = () => div.remove();
     pinnedContainer.prepend(div);
   } catch (e) {
     const err = document.createElement('div');
-    err.innerHTML = `<p style="color:#f85149;">Could not load "${ref}". Try a clearer reference.</p>`;
+    err.className = 'verse-card';
+    err.innerHTML = `<p style="color:#f85149;">Could not load "${ref}". Try a clearer reference.</p>
+      <button class="remove-btn">Remove</button>`;
+    err.querySelector('.remove-btn').onclick = () => err.remove();
     pinnedContainer.prepend(err);
   }
+}
+
+function clearUnpinnedVerses() {
+  pinnedContainer.querySelectorAll('.verse-card:not(.pinned)').forEach(el => el.remove());
 }
 
 // ===== Cross-refs graph =====
@@ -469,6 +486,7 @@ function closeSidebar() {
   overlay.classList.remove('visible');
 }
 function closeVersePanel() {
+  clearUnpinnedVerses();
   versePanel.classList.remove('open');
   overlay.classList.remove('visible');
 }
@@ -488,8 +506,12 @@ document.getElementById('search-input').addEventListener('input', e => {
 document.getElementById('menu-btn').onclick = openSidebar;
 overlay.onclick = () => { closeSidebar(); closeVersePanel(); };
 document.getElementById('toggle-verses').onclick = () => {
-  versePanel.classList.toggle('open');
-  if (window.innerWidth <= 768 && versePanel.classList.contains('open')) overlay.classList.add('visible');
+  if (versePanel.classList.contains('open')) {
+    closeVersePanel();
+  } else {
+    versePanel.classList.add('open');
+    if (window.innerWidth <= 768) overlay.classList.add('visible');
+  }
 };
 document.getElementById('close-verses').onclick = closeVersePanel;
 document.getElementById('graph-btn').onclick = showGraph;
