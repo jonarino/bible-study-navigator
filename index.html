@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bible Study Navigator</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1419;
+    --sidebar: #1a1f26;
+    --text: #e6e6e6;
+    --accent: #4a90d9;
+    --border: #2a3038;
+    --highlight: #2d3a4a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+  #sidebar { width: 320px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+  #search { padding: 12px; border-bottom: 1px solid var(--border); }
+  #search input { width: 100%; padding: 8px 12px; background: #252b33; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; }
+  #note-list { flex: 1; overflow-y: auto; }
+  .note-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .note-item:hover, .note-item.active { background: var(--highlight); }
+  .note-item h3 { margin: 0 0 4px 0; font-size: 14px; font-weight: 600; }
+  .note-item .meta { font-size: 12px; color: #888; }
+  #main { flex: 1; display: flex; flex-direction: column; }
+  #toolbar { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; }
+  #content { flex: 1; overflow-y: auto; padding: 24px 32px; line-height: 1.6; }
+  #content h1 { font-size: 1.6em; margin-top: 0; }
+  #content h2 { font-size: 1.3em; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  #content blockquote { border-left: 3px solid var(--accent); margin: 1em 0; padding-left: 1em; color: #ccc; }
+  #content table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  #content th, #content td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  #content code { background: #252b33; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
+  .scripture-link { color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-style: dotted; }
+  .scripture-link:hover { color: #6aaeff; }
+  #verse-panel { width: 380px; background: #1a1f26; border-left: 1px solid var(--border); display: none; flex-direction: column; }
+  #verse-panel.open { display: flex; }
+  #verse-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  #verse-content { flex: 1; overflow-y: auto; padding: 16px; font-size: 15px; line-height: 1.7; }
+  #verse-content .ref { font-weight: 600; color: var(--accent); margin-bottom: 8px; }
+  button { background: #252b33; border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 4px; cursor: pointer; }
+  button:hover { background: #303840; }
+  .pinned { background: #2a3a4a; border: 1px solid var(--accent); border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  #graph-view { padding: 20px; }
+  .graph-section { margin-bottom: 24px; }
+  .passage-link { color: var(--accent); cursor: pointer; margin-right: 8px; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <div id="search">
+    <input type="text" id="search-input" placeholder="Search notes, verses, topics...">
+  </div>
+  <div id="note-list"></div>
+</div>
+<div id="main">
+  <div id="toolbar">
+    <span id="current-title" style="font-weight:600;"></span>
+    <span style="flex:1;"></span>
+    <button id="graph-btn">Cross-Refs</button>
+    <button id="toggle-verses">Verses</button>
+  </div>
+  <div id="content"></div>
+</div>
+<div id="verse-panel">
+  <div id="verse-header">
+    <strong>Scripture</strong>
+    <button id="close-verses">✕</button>
+  </div>
+  <div id="verse-content">
+    <p style="color:#888; font-size:14px;">Click any scripture reference (including ranges) to load the full passage.</p>
+    <div id="pinned-verses"></div>
+  </div>
+</div>
+<script>
+let notes = [];
+let currentNote = null;
+const versePanel = document.getElementById('verse-panel');
+const pinnedContainer = document.getElementById('pinned-verses');
+
+async function loadNotes() {
+  const res = await fetch('notes.json');
+  notes = await res.json();
+  renderNoteList(notes);
+  if (notes.length) selectNote(notes[0]);
+}
+
+function renderNoteList(list) {
+  const container = document.getElementById('note-list');
+  container.innerHTML = '';
+  list.forEach(note => {
+    const div = document.createElement('div');
+    div.className = 'note-item' + (currentNote && currentNote.id === note.id ? ' active' : '');
+    div.innerHTML = `<h3>${note.title}</h3><div class="meta">${note.passage} · ${note.date}</div>`;
+    div.onclick = () => selectNote(note);
+    container.appendChild(div);
+  });
+}
+
+function selectNote(note) {
+  currentNote = note;
+  document.getElementById('current-title').textContent = note.title;
+  const html = marked.parse(note.content);
+  document.getElementById('content').innerHTML = html;
+  linkScriptureRefs();
+  renderNoteList(notes);
+}
+
+function linkScriptureRefs() {
+  const content = document.getElementById('content');
+  let html = content.innerHTML;
+  // Capture ranges with hyphen, en-dash, or em-dash
+  const bookPattern = '(?:1|2|3)?\\s?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|John|Jude|Revelation)';
+  const rangeChar = '[-–—]'; // hyphen, en-dash, em-dash
+  const regex = new RegExp(`\\b(${bookPattern})\\s+(\\d+)(?::(\\d+)(?:${rangeChar}(\\d+))?)?\\b|\\b(\\d+):(\\d+)(?:${rangeChar}(\\d+))?\\b`, 'gi');
+  
+  html = html.replace(regex, (match, book, chapter, verse, end, shortCh, shortV, shortEnd) => {
+    let ref = match.trim().replace(/[–—]/g, '-'); // normalize to hyphen for API
+    if (shortCh && currentNote) {
+      const base = currentNote.passage.split(/[\s:-]/)[0] || 'Ephesians';
+      ref = `${base} ${shortCh}:${shortV}${shortEnd ? '-' + shortEnd : ''}`;
+    }
+    return `<span class="scripture-link" data-ref="${ref}">${match}</span>`;
+  });
+  content.innerHTML = html;
+  content.querySelectorAll('.scripture-link').forEach(el => {
+    el.onclick = () => loadVerse(el.dataset.ref);
+  });
+}
+
+async function loadVerse(ref) {
+  versePanel.classList.add('open');
+  // Normalize for bible-api.com: spaces to +, keep colon and hyphen
+  const clean = ref.replace(/\s+/g, '+').replace(/[–—]/g, '-');
+  try {
+    const res = await fetch(`https://bible-api.com/${clean}?translation=kjv`);
+    if (!res.ok) throw new Error('bad ref');
+    const data = await res.json();
+    const div = document.createElement('div');
+    div.className = 'pinned';
+    let text = data.text || '';
+    if (data.verses && data.verses.length > 1) {
+      text = data.verses.map(v => `<strong>${v.verse}</strong> ${v.text}`).join('<br>');
+    } else {
+      text = text.replace(/\n/g, '<br>');
+    }
+    div.innerHTML = `<div class="ref">${data.reference || ref} (KJV)</div><div>${text}</div>
+      <button onclick="this.parentElement.remove()">Unpin</button>`;
+    pinnedContainer.prepend(div);
+  } catch (e) {
+    const err = document.createElement('div');
+    err.innerHTML = `<p style="color:#c66;">Could not load "${ref}". Try a clearer reference.</p>`;
+    pinnedContainer.prepend(err);
+  }
+}
+
+function showGraph() {
+  const content = document.getElementById('content');
+  // Build passage → notes map by scanning content for refs
+  const passageMap = {};
+  const tagMap = {};
+  notes.forEach(note => {
+    note.tags.forEach(t => {
+      if (!tagMap[t]) tagMap[t] = [];
+      tagMap[t].push(note);
+    });
+    // Simple extraction of refs from content
+    const matches = note.content.match(/([A-Za-z0-9\s]+)\s+\d+:\d+(?:[-–—]\d+)?/g) || [];
+    matches.forEach(m => {
+      const norm = m.trim().replace(/\s+/g, ' ').replace(/[–—]/g, '-');
+      if (!passageMap[norm]) passageMap[norm] = [];
+      if (!passageMap[norm].some(n => n.id === note.id)) passageMap[norm].push(note);
+    });
+  });
+
+  let html = '<div id="graph-view">';
+  html += '<h2>Cross-References & Topics</h2>';
+  html += '<p>Passages mentioned across studies. Click a note title to open it, or a passage to load it.</p>';
+
+  html += '<div class="graph-section"><h3>By Passage</h3><ul>';
+  Object.keys(passageMap).sort().forEach(p => {
+    const notesList = passageMap[p].map(n => `<a href="#" onclick="selectById('${n.id}'); return false;">${n.title}</a>`).join(', ');
+    html += `<li><span class="passage-link" onclick="loadVerse('${p.replace(/'/g,"\\'")}')">${p}</span> → ${notesList}</li>`;
+  });
+  html += '</ul></div>';
+
+  html += '<div class="graph-section"><h3>By Topic</h3><ul>';
+  Object.keys(tagMap).sort().forEach(tag => {
+    const notesList = tagMap[tag].map(n => `<a href="#" onclick="selectById('${n.id}'); return false;">${n.title}</a>`).join(', ');
+    html += `<li><strong>${tag}</strong> → ${notesList}</li>`;
+  });
+  html += '</ul></div>';
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+function selectById(id) {
+  const note = notes.find(n => n.id === id);
+  if (note) selectNote(note);
+}
+
+document.getElementById('search-input').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  const filtered = notes.filter(n => 
+    n.title.toLowerCase().includes(q) || 
+    n.content.toLowerCase().includes(q) || 
+    n.passage.toLowerCase().includes(q) ||
+    n.tags.some(t => t.toLowerCase().includes(q))
+  );
+  renderNoteList(filtered);
+});
+
+document.getElementById('toggle-verses').onclick = () => versePanel.classList.toggle('open');
+document.getElementById('close-verses').onclick = () => versePanel.classList.remove('open');
+document.getElementById('graph-btn').onclick = showGraph;
+
+loadNotes();
+</script>
+</body>
+</html>
