@@ -9,56 +9,223 @@
 <style>
   :root {
     --bg: #0f1419;
-    --sidebar: #1a1f26;
-    --text: #e6e6e6;
-    --accent: #4a90d9;
-    --border: #2a3038;
-    --highlight: #2d3a4a;
+    --sidebar: #161b22;
+    --panel: #1c2128;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #79b8ff;
+    --border: #30363d;
+    --highlight: #21262d;
+    --shadow: 0 4px 12px rgba(0,0,0,0.3);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
-  #sidebar { width: 320px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
-  #search { padding: 12px; border-bottom: 1px solid var(--border); }
-  #search input { width: 100%; padding: 8px 12px; background: #252b33; border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 14px; }
+  body { 
+    margin: 0; 
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; 
+    background: var(--bg); 
+    color: var(--text); 
+    display: flex; 
+    height: 100vh; 
+    overflow: hidden;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  #sidebar {
+    width: 340px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    z-index: 100;
+  }
+  #sidebar-header {
+    padding: 16px 20px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #sidebar-header svg { width: 24px; height: 24px; }
+  #sidebar-header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  #search { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  #search input {
+    width: 100%;
+    padding: 10px 14px;
+    background: #21262d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  #search input:focus { border-color: var(--accent); }
   #note-list { flex: 1; overflow-y: auto; }
-  .note-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .series-group { border-bottom: 1px solid var(--border); }
+  .series-header {
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    background: #1c2128;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .series-header:hover { background: var(--highlight); }
+  .note-item {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
   .note-item:hover, .note-item.active { background: var(--highlight); }
-  .note-item h3 { margin: 0 0 4px 0; font-size: 14px; font-weight: 600; }
-  .note-item .meta { font-size: 12px; color: #888; }
-  #main { flex: 1; display: flex; flex-direction: column; }
-  #toolbar { padding: 12px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 12px; align-items: center; }
-  #content { flex: 1; overflow-y: auto; padding: 24px 32px; line-height: 1.6; }
-  #content h1 { font-size: 1.6em; margin-top: 0; }
-  #content h2 { font-size: 1.3em; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-  #content blockquote { border-left: 3px solid var(--accent); margin: 1em 0; padding-left: 1em; color: #ccc; }
-  #content table { border-collapse: collapse; width: 100%; margin: 1em 0; }
+  .note-item h3 { margin: 0 0 4px 0; font-size: 14.5px; font-weight: 600; line-height: 1.3; }
+  .note-item .meta { font-size: 12.5px; color: var(--muted); }
+  #main { 
+    flex: 1; 
+    display: flex; 
+    flex-direction: column; 
+    min-width: 0;
+    position: relative;
+  }
+  #toolbar {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--panel);
+    min-height: 56px;
+  }
+  #current-title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #menu-btn, #toolbar button {
+    background: #21262d;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13.5px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  #menu-btn { display: none; }
+  #toolbar button:hover { background: #30363d; border-color: var(--accent); }
+  #content { 
+    flex: 1; 
+    overflow-y: auto; 
+    padding: 28px 40px 40px; 
+    line-height: 1.65;
+  }
+  #content h1 { font-size: 1.75em; margin-top: 0; margin-bottom: 0.6em; }
+  #content h2 { font-size: 1.35em; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 1.4em; }
+  #content h3 { font-size: 1.15em; margin-top: 1.2em; }
+  #content blockquote { border-left: 3px solid var(--accent); margin: 1.2em 0; padding-left: 1em; color: #c9d1d9; }
+  #content table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: 0.95em; }
   #content th, #content td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
-  #content code { background: #252b33; padding: 2px 6px; border-radius: 3px; font-size: 0.9em; }
-  .scripture-link { color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-style: dotted; }
-  .scripture-link:hover { color: #6aaeff; }
-  #verse-panel { width: 380px; background: #1a1f26; border-left: 1px solid var(--border); display: none; flex-direction: column; }
+  #content code { background: #21262d; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .scripture-link { 
+    color: var(--accent); 
+    cursor: pointer; 
+    text-decoration: underline; 
+    text-decoration-style: dotted; 
+    text-underline-offset: 2px;
+  }
+  .scripture-link:hover { color: var(--accent-hover); }
+  #verse-panel {
+    width: 400px;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: none;
+    flex-direction: column;
+    transition: transform 0.25s ease;
+    z-index: 90;
+  }
   #verse-panel.open { display: flex; }
-  #verse-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  #verse-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+  }
   #verse-content { flex: 1; overflow-y: auto; padding: 16px; font-size: 15px; line-height: 1.7; }
   #verse-content .ref { font-weight: 600; color: var(--accent); margin-bottom: 8px; }
-  button { background: #252b33; border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 4px; cursor: pointer; }
-  button:hover { background: #303840; }
-  .pinned { background: #2a3a4a; border: 1px solid var(--accent); border-radius: 6px; padding: 12px; margin-bottom: 12px; }
-  #graph-view { padding: 20px; }
-  .graph-section { margin-bottom: 24px; }
+  .pinned {
+    background: #21262d;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .pinned button { margin-top: 8px; font-size: 12px; padding: 4px 10px; }
+  #graph-view { padding: 8px 0; }
+  .graph-section { margin-bottom: 28px; }
+  .graph-section h3 { margin-top: 0; font-size: 1.1em; }
   .passage-link { color: var(--accent); cursor: pointer; margin-right: 8px; }
+  .passage-link:hover { color: var(--accent-hover); }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    #sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100%;
+      transform: translateX(-100%);
+      box-shadow: var(--shadow);
+    }
+    #sidebar.open { transform: translateX(0); }
+    #menu-btn { display: block; }
+    #content { padding: 20px 16px 32px; }
+    #toolbar { padding: 10px 12px; }
+    #verse-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 100%;
+      height: 100%;
+      transform: translateX(100%);
+    }
+    #verse-panel.open { transform: translateX(0); }
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 80;
+    }
+    .overlay.visible { display: block; }
+  }
 </style>
 </head>
 <body>
+<div id="overlay" class="overlay"></div>
 <div id="sidebar">
+  <div id="sidebar-header">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="32" height="32" rx="6" fill="#0f1419"/>
+      <path d="M8 10h16v2H8zm0 4h16v2H8zm0 4h12v2H8z" fill="#e6edf3"/>
+      <path d="M20 18h2v6h-2z M17 21h8v2h-8z" fill="#58a6ff"/>
+    </svg>
+    <h1>Bible Study</h1>
+  </div>
   <div id="search">
-    <input type="text" id="search-input" placeholder="Search notes, verses, topics...">
+    <input type="text" id="search-input" placeholder="Search notes, verses, topics…">
   </div>
   <div id="note-list"></div>
 </div>
 <div id="main">
   <div id="toolbar">
-    <span id="current-title" style="font-weight:600;"></span>
+    <button id="menu-btn" aria-label="Open menu">☰</button>
+    <span id="current-title"></span>
     <span style="flex:1;"></span>
     <button id="graph-btn">Cross-Refs</button>
     <button id="toggle-verses">Verses</button>
@@ -71,34 +238,76 @@
     <button id="close-verses">✕</button>
   </div>
   <div id="verse-content">
-    <p style="color:#888; font-size:14px;">Click any scripture reference (including ranges) to load the full passage.</p>
+    <p style="color:var(--muted); font-size:14px;">Click any scripture reference (including ranges) to load the full passage.</p>
     <div id="pinned-verses"></div>
   </div>
 </div>
+
 <script>
+// ===== State =====
 let notes = [];
 let currentNote = null;
+let currentSeries = null;
 const versePanel = document.getElementById('verse-panel');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
 const pinnedContainer = document.getElementById('pinned-verses');
 
+// ===== Load & Sort =====
 async function loadNotes() {
   const res = await fetch('notes.json');
   notes = await res.json();
-  // Sort by date descending (most recent first)
   notes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   renderNoteList(notes);
   if (notes.length) selectNote(notes[0]);
 }
 
+// ===== Grouping for future multi-thread support =====
+function getSeriesKey(note) {
+  const seriesTag = note.tags?.find(t => t.includes('-') || t.length > 3);
+  if (seriesTag) return seriesTag.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const book = (note.passage || '').split(/[\s:]/)[0] || 'General';
+  return book;
+}
+
+function groupNotes(list) {
+  const groups = {};
+  list.forEach(note => {
+    const key = getSeriesKey(note);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(note);
+  });
+  return groups;
+}
+
+// ===== Render =====
 function renderNoteList(list) {
   const container = document.getElementById('note-list');
   container.innerHTML = '';
-  list.forEach(note => {
-    const div = document.createElement('div');
-    div.className = 'note-item' + (currentNote && currentNote.id === note.id ? ' active' : '');
-    div.innerHTML = `<h3>${note.title}</h3><div class="meta">${note.passage} · ${note.date}</div>`;
-    div.onclick = () => selectNote(note);
-    container.appendChild(div);
+  const groups = groupNotes(list);
+  Object.keys(groups).sort().forEach(series => {
+    const groupDiv = document.createElement('div');
+    groupDiv.className = 'series-group';
+    const header = document.createElement('div');
+    header.className = 'series-header';
+    header.innerHTML = `<span>${series}</span><span>${groups[series].length}</span>`;
+    header.onclick = () => {
+      const items = groupDiv.querySelectorAll('.note-item');
+      const hidden = items[0]?.style.display === 'none';
+      items.forEach(el => el.style.display = hidden ? '' : 'none');
+    };
+    groupDiv.appendChild(header);
+    groups[series].forEach(note => {
+      const div = document.createElement('div');
+      div.className = 'note-item' + (currentNote && currentNote.id === note.id ? ' active' : '');
+      div.innerHTML = `<h3>${note.title}</h3><div class="meta">${note.passage} · ${note.date}</div>`;
+      div.onclick = () => {
+        selectNote(note);
+        if (window.innerWidth <= 768) closeSidebar();
+      };
+      groupDiv.appendChild(div);
+    });
+    container.appendChild(groupDiv);
   });
 }
 
@@ -111,18 +320,18 @@ function selectNote(note) {
   renderNoteList(notes);
 }
 
+// ===== Scripture linking (context-aware + ranges) =====
 function linkScriptureRefs() {
   const content = document.getElementById('content');
   let html = content.innerHTML;
-  // Capture ranges with hyphen, en-dash, or em-dash
   const bookPattern = '(?:1|2|3)?\\s?(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Thessalonians|Timothy|Titus|Philemon|Hebrews|James|Peter|John|Jude|Revelation)';
-  const rangeChar = '[-\u2013\u2014]'; // hyphen, en-dash, em-dash
+  const rangeChar = '[-\u2013\u2014]';
   const regex = new RegExp(`\\b(${bookPattern})\\s+(\\d+)(?::(\\d+)(?:${rangeChar}(\\d+))?)?\\b|\\b(\\d+):(\\d+)(?:${rangeChar}(\\d+))?\\b`, 'gi');
   
   html = html.replace(regex, (match, book, chapter, verse, end, shortCh, shortV, shortEnd) => {
-    let ref = match.trim().replace(/[\u2013\u2014]/g, '-'); // normalize to hyphen for API
+    let ref = match.trim().replace(/[\u2013\u2014]/g, '-');
     if (shortCh && currentNote) {
-      const base = currentNote.passage.split(/[\\s:-]/)[0] || 'Ephesians';
+      const base = (currentNote.passage || '').split(/[\\s:-]/)[0] || 'Ephesians';
       ref = `${base} ${shortCh}:${shortV}${shortEnd ? '-' + shortEnd : ''}`;
     }
     return `<span class="scripture-link" data-ref="${ref}">${match}</span>`;
@@ -135,7 +344,7 @@ function linkScriptureRefs() {
 
 async function loadVerse(ref) {
   versePanel.classList.add('open');
-  // Normalize for bible-api.com: spaces to +, keep colon and hyphen
+  if (window.innerWidth <= 768) overlay.classList.add('visible');
   const clean = ref.replace(/\\s+/g, '+').replace(/[\u2013\u2014]/g, '-');
   try {
     const res = await fetch(`https://bible-api.com/${clean}?translation=kjv`);
@@ -154,22 +363,21 @@ async function loadVerse(ref) {
     pinnedContainer.prepend(div);
   } catch (e) {
     const err = document.createElement('div');
-    err.innerHTML = `<p style="color:#c66;">Could not load "${ref}". Try a clearer reference.</p>`;
+    err.innerHTML = `<p style="color:#f85149;">Could not load "${ref}". Try a clearer reference.</p>`;
     pinnedContainer.prepend(err);
   }
 }
 
+// ===== Cross-refs graph =====
 function showGraph() {
   const content = document.getElementById('content');
-  // Build passage → notes map by scanning content for refs
   const passageMap = {};
   const tagMap = {};
   notes.forEach(note => {
-    note.tags.forEach(t => {
+    (note.tags || []).forEach(t => {
       if (!tagMap[t]) tagMap[t] = [];
       tagMap[t].push(note);
     });
-    // Simple extraction of refs from content
     const matches = note.content.match(/([A-Za-z0-9\\s]+)\\s+\\d+:\\d+(?:[-\u2013\u2014]\\d+)?/g) || [];
     matches.forEach(m => {
       const norm = m.trim().replace(/\\s+/g, ' ').replace(/[\u2013\u2014]/g, '-');
@@ -178,8 +386,7 @@ function showGraph() {
     });
   });
 
-  let html = '<div id="graph-view">';
-  html += '<h2>Cross-References & Topics</h2>';
+  let html = '<div id="graph-view"><h2>Cross-References & Topics</h2>';
   html += '<p>Passages mentioned across studies. Click a note title to open it, or a passage to load it.</p>';
 
   html += '<div class="graph-section"><h3>By Passage</h3><ul>';
@@ -194,8 +401,7 @@ function showGraph() {
     const notesList = tagMap[tag].map(n => `<a href="#" onclick="selectById('${n.id}'); return false;">${n.title}</a>`).join(', ');
     html += `<li><strong>${tag}</strong> → ${notesList}</li>`;
   });
-  html += '</ul></div>';
-  html += '</div>';
+  html += '</ul></div></div>';
   content.innerHTML = html;
 }
 
@@ -204,19 +410,39 @@ function selectById(id) {
   if (note) selectNote(note);
 }
 
+// ===== Mobile helpers =====
+function openSidebar() {
+  sidebar.classList.add('open');
+  overlay.classList.add('visible');
+}
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  overlay.classList.remove('visible');
+}
+function closeVersePanel() {
+  versePanel.classList.remove('open');
+  overlay.classList.remove('visible');
+}
+
+// ===== Events =====
 document.getElementById('search-input').addEventListener('input', e => {
   const q = e.target.value.toLowerCase();
   const filtered = notes.filter(n => 
     n.title.toLowerCase().includes(q) || 
-    n.content.toLowerCase().includes(q) || 
-    n.passage.toLowerCase().includes(q) ||
-    n.tags.some(t => t.toLowerCase().includes(q))
+    (n.content || '').toLowerCase().includes(q) || 
+    (n.passage || '').toLowerCase().includes(q) ||
+    (n.tags || []).some(t => t.toLowerCase().includes(q))
   );
   renderNoteList(filtered);
 });
 
-document.getElementById('toggle-verses').onclick = () => versePanel.classList.toggle('open');
-document.getElementById('close-verses').onclick = () => versePanel.classList.remove('open');
+document.getElementById('menu-btn').onclick = openSidebar;
+overlay.onclick = () => { closeSidebar(); closeVersePanel(); };
+document.getElementById('toggle-verses').onclick = () => {
+  versePanel.classList.toggle('open');
+  if (window.innerWidth <= 768 && versePanel.classList.contains('open')) overlay.classList.add('visible');
+};
+document.getElementById('close-verses').onclick = closeVersePanel;
 document.getElementById('graph-btn').onclick = showGraph;
 
 loadNotes();
