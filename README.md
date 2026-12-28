@@ -32,6 +32,25 @@ The current `notes.json` contains recent Ephesians 3 sessions as a starting poin
 2. Append the object to the array in `notes.json`.
 3. Refresh the page.
 
+## Addenda (follow-up discussions)
+A study entry may include an optional `addenda` array for follow-up dialogue that belongs with that day's study but is not the main entry. Entries without `addenda` continue to work as before.
+
+Each addendum is an object:
+```json
+{
+  "id": "unique-slug-with-date",
+  "title": "Short descriptive title",
+  "date": "YYYY-MM-DD",
+  "passage": "Optional scripture reference(s)",
+  "question": "Optional question or prompt that sparked the follow-up",
+  "content": "Full Markdown content"
+}
+```
+
+Only `id`, `title`, `date`, and `content` are needed; `passage` and `question` may be omitted. To attach a follow-up, add the object to the `addenda` array of the study it belongs to (create the array if it is not there yet), then refresh the page.
+
+In the app, studies with addenda show a small badge in the sidebar. The study view shows a jump link near the top and an Addenda section below the main study, rendered with the same Markdown and scripture links. Search and the Cross-Refs view also include addendum titles, questions, passages, and content.
+
 ## Future enhancements possible
 - Better scripture reference parser (handles more formats, ranges, multiple books)
 - Local Bible text (offline)
