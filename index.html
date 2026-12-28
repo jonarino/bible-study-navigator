@@ -216,6 +216,98 @@
     }
     .overlay.visible { display: block; }
   }
+
+  /* Addenda */
+  .addenda-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 8px;
+    border: 1px solid rgba(88,166,255,0.45);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 11.5px;
+    line-height: 18px;
+    vertical-align: 1px;
+    white-space: nowrap;
+  }
+  .study-addenda-jump { margin: 0 0 14px; }
+  .addenda-jump {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(88,166,255,0.08);
+    border: 1px solid rgba(88,166,255,0.45);
+    color: var(--accent);
+    padding: 4px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.5;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .addenda-jump:hover { background: rgba(88,166,255,0.16); border-color: var(--accent); color: var(--accent-hover); }
+  .addenda-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .study-addenda {
+    margin-top: 3em;
+    padding-top: 1.6em;
+    border-top: 2px solid var(--border);
+    scroll-margin-top: 16px;
+  }
+  .study-addenda-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 1em;
+  }
+  #content .study-addenda-heading h2 {
+    margin: 0;
+    border-bottom: none;
+    padding-bottom: 0;
+    font-size: 1.35em;
+  }
+  .study-addenda-heading .addenda-count { color: var(--muted); font-size: 13px; }
+  .addendum {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 18px 22px 8px;
+    margin-bottom: 20px;
+  }
+  .addendum-kicker {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  #content .addendum-title { margin: 0 0 4px; font-size: 1.25em; line-height: 1.35; }
+  .addendum-meta { font-size: 13px; color: var(--muted); margin-bottom: 12px; }
+  .addendum-meta .addendum-passage { color: var(--text); }
+  .addendum-meta .sep { margin: 0 6px; }
+  #content .addendum-question {
+    margin: 0 0 1em;
+    padding: 10px 14px;
+    background: var(--highlight);
+    border-left: 3px solid #c9a227;
+    border-radius: 0 6px 6px 0;
+    color: #c9d1d9;
+  }
+  .addendum-question-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .addendum-body > :first-child { margin-top: 0; }
+  @media (max-width: 768px) {
+    .addendum { padding: 14px 14px 6px; }
+  }
 </style>
 </head>
 <body>
@@ -338,7 +430,9 @@ function renderNoteList(list) {
     groups[series].forEach(note => {
       const div = document.createElement('div');
       div.className = 'note-item' + (currentNote && currentNote.id === note.id ? ' active' : '');
-      div.innerHTML = `<h3>${note.title}</h3><div class="meta">${formatDate(note.date)}</div>`;
+      const addenda = getAddenda(note);
+      const badge = addenda.length ? `<span class="addenda-badge" title="Follow-up notes attached to this study">${addendaCountLabel(addenda.length, false)}</span>` : '';
+      div.innerHTML = `<h3>${escapeHtml(note.title)}</h3><div class="meta">${formatDate(note.date)}${badge}</div>`;
       div.onclick = () => {
         selectNote(note);
         if (window.innerWidth <= 768) closeSidebar();
@@ -352,10 +446,90 @@ function renderNoteList(list) {
 function selectNote(note) {
   currentNote = note;
   document.getElementById('current-title').textContent = note.title;
-  const html = marked.parse(note.content);
+  const addenda = getAddenda(note);
+  const html = renderAddendaJump(addenda) +
+    '<div class="study-body">' + renderMarkdown(note.content) + '</div>' +
+    renderAddendaSection(addenda);
   document.getElementById('content').innerHTML = html;
   linkScriptureRefs();
+  wireAddendaJump();
+  document.getElementById('content').scrollTop = 0;
   renderNoteList(notes);
+}
+
+// ===== Addenda (optional follow-up notes attached to a study) =====
+function getAddenda(note) {
+  if (!note || !Array.isArray(note.addenda)) return [];
+  return note.addenda.filter(a => a && typeof a === 'object');
+}
+
+function addendaCountLabel(count, capitalized) {
+  const word = count === 1 ? 'addendum' : 'addenda';
+  return count + ' ' + (capitalized ? word.charAt(0).toUpperCase() + word.slice(1) : word);
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderMarkdown(md) {
+  if (!md) return '';
+  return typeof marked.parse === 'function' ? marked.parse(String(md)) : marked(String(md));
+}
+
+function addendaSearchText(note) {
+  return getAddenda(note)
+    .map(a => [a.title, a.question, a.passage, a.content].map(v => v || '').join('\n'))
+    .join('\n')
+    .toLowerCase();
+}
+
+function renderAddendaJump(addenda) {
+  if (!addenda.length) return '';
+  return '<div class="study-addenda-jump"><button type="button" class="addenda-jump" id="addenda-jump">' +
+    addendaCountLabel(addenda.length, true) + ' \u2193</button></div>';
+}
+
+function renderAddendaSection(addenda) {
+  if (!addenda.length) return '';
+  const heading = addenda.length === 1 ? 'Addendum' : 'Addenda';
+  let html = '<section class="study-addenda" id="study-addenda" aria-labelledby="study-addenda-heading">';
+  html += '<div class="study-addenda-heading"><h2 id="study-addenda-heading">' + heading + '</h2>' +
+    '<span class="addenda-count">' + addendaCountLabel(addenda.length, false) + '</span></div>';
+  addenda.forEach((a, i) => {
+    const anchor = 'addendum-' + String(a.id || (i + 1)).replace(/[^A-Za-z0-9_-]/g, '-');
+    html += '<article class="addendum" id="' + escapeHtml(anchor) + '">';
+    html += '<div class="addendum-kicker">' + (addenda.length > 1 ? 'Addendum ' + (i + 1) + ' of ' + addenda.length : 'Addendum') + '</div>';
+    html += '<h3 class="addendum-title">' + escapeHtml(a.title || 'Untitled addendum') + '</h3>';
+    const meta = [];
+    if (a.date) meta.push('<span class="addendum-date">' + escapeHtml(formatDate(a.date)) + '</span>');
+    if (a.passage) meta.push('<span class="addendum-passage">' + escapeHtml(a.passage) + '</span>');
+    if (meta.length) html += '<div class="addendum-meta">' + meta.join('<span class="sep">\u00b7</span>') + '</div>';
+    if (a.question) {
+      html += '<blockquote class="addendum-question"><span class="addendum-question-label">Question</span>' +
+        escapeHtml(a.question) + '</blockquote>';
+    }
+    html += '<div class="addendum-body">' + renderMarkdown(a.content) + '</div>';
+    html += '</article>';
+  });
+  html += '</section>';
+  return html;
+}
+
+function wireAddendaJump() {
+  const jump = document.getElementById('addenda-jump');
+  const target = document.getElementById('study-addenda');
+  if (!jump || !target) return;
+  jump.onclick = () => {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  };
 }
 
 // ===== Scripture linking (context-aware + ranges + abbreviations) =====
@@ -488,7 +662,8 @@ function showGraph() {
       if (!tagMap[t]) tagMap[t] = [];
       tagMap[t].push(note);
     });
-    const matches = note.content.match(/([A-Za-z0-9\s]+)\s+\d+:\d+(?:[-\u2013\u2014]\d+)?/g) || [];
+    const addendaText = getAddenda(note).map(a => [a.passage, a.question, a.content].map(v => v || '').join('\n')).join('\n');
+    const matches = ((note.content || '') + '\n' + addendaText).match(/([A-Za-z0-9\s]+)\s+\d+:\d+(?:[-\u2013\u2014]\d+)?/g) || [];
     matches.forEach(m => {
       const norm = m.trim().replace(/\s+/g, ' ').replace(/[\u2013\u2014]/g, '-');
       if (!passageMap[norm]) passageMap[norm] = [];
@@ -542,7 +717,8 @@ document.getElementById('search-input').addEventListener('input', e => {
     n.title.toLowerCase().includes(q) || 
     (n.content || '').toLowerCase().includes(q) || 
     (n.passage || '').toLowerCase().includes(q) ||
-    (n.tags || []).some(t => t.toLowerCase().includes(q))
+    (n.tags || []).some(t => t.toLowerCase().includes(q)) ||
+    addendaSearchText(n).includes(q)
   );
   renderNoteList(filtered);
 });
