@@ -473,6 +473,12 @@
     return NONCANONICAL_PREFIX.test(before);
   }
 
+  function trailingAlternateNumberingLabel(text, start, end) {
+    const before = text.slice(Math.max(0, start - 4), start);
+    const after = text.slice(end, end + 16);
+    return /\[\s*$/.test(before) && /^\s*(?:LXX|MT|ET|Hebrew)\s*\]/i.test(after);
+  }
+
   function precedingCitationLike(text, index) {
     const before = text.slice(0, index).replace(/\s+$/, '');
     if (!before) return false;
@@ -846,7 +852,8 @@
       if (options.allowBare !== false) {
         const bare = parseBareChapterVerse(source, i, defaultBook);
         if (bare) {
-          if (precedingCitationLike(source, i) || precededByNoncanonical(source, i)) {
+          if (precedingCitationLike(source, i) || precededByNoncanonical(source, i) ||
+              trailingAlternateNumberingLabel(source, i, bare.end)) {
             i = bare.end;
             continue;
           }

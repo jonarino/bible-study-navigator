@@ -3,13 +3,14 @@
 A simple, local web app for navigating your Bible Study bot notes. No server required — just open `index.html` in a browser.
 
 ## Features
-- Sidebar list of study sessions
-- Full-text search across titles, content, passages, and tags
-- Markdown rendering of study notes
+- Sidebar list of study sessions, grouped by series, with series switching and counts
+- Full-text search across titles, content, passages, tags, series, source, and addenda
+- Markdown rendering of study notes, with an in-study table of contents from the headings
 - Clickable scripture references that load the verse (KJV or NET) into a side panel
 - Pin multiple verses for side-by-side comparison
 - Cross-Refs view grouped by book and chapter, with filters for passage, book, and shared citations
 - Verse panel lists other studies that cite the opened passage, plus ranked OpenBible.info cross references
+- Related studies ranked by shared citations, including studies from other series
 - Dark theme optimized for reading
 
 ## How to use
@@ -18,21 +19,55 @@ A simple, local web app for navigating your Bible Study bot notes. No server req
 3. Notes are loaded from `notes.json`.
 
 ## Adding more studies
-The current `notes.json` contains recent Ephesians 3 sessions as a starting point. To add more:
+`notes.json` is a JSON array of study objects. New studies are published by appending to the end of that array. Do not rewrite earlier entries, change key order in existing objects, or pretty-print the whole file.
 
-1. Ask your Bible Study bot to export a study in this JSON format:
-   ```json
-   {
-     "id": "unique-id",
-     "title": "Study title",
-     "passage": "Primary passage",
-     "date": "YYYY-MM-DD",
-     "tags": ["tag1", "tag2"],
-     "content": "Full Markdown content of the study"
-   }
-   ```
-2. Append the object to the array in `notes.json`.
-3. Refresh the page.
+Required fields:
+```json
+{
+  "id": "unique-id",
+  "title": "Study title",
+  "passage": "Primary passage",
+  "date": "YYYY-MM-DD",
+  "tags": ["tag1", "tag2"],
+  "content": "Full Markdown content of the study"
+}
+```
+
+Optional fields:
+- `series` — display name used to group the study in the sidebar, for example `"2 Corinthians (Wednesday Study)"`. A new series appears as soon as an entry uses a new `series` value. No code change is needed.
+- `source` — short label for where the study came from, for example `"Church Wednesday Study"`.
+- `addenda` — follow-up notes attached to that study (see below).
+
+Entries without `series` keep the earlier grouping rule: the first tag is turned into a display name. Existing and future Ephesians bot notes whose first tag is `ephesians` therefore stay under **Ephesians**.
+
+The app sorts studies by `date` (newest first), regardless of where they sit in the file. If two studies share a date, the one appended later is treated as newer. The newest study is the default landing view.
+
+### Publishing convention
+Two bots (or people) can append safely if they follow the same rules:
+
+1. Read `notes.json` and skip the write when `id` is already present.
+2. Append one complete object to the end of the array. Leave every existing entry byte-for-byte unchanged, including the file’s 2-space indent, UTF-8 characters, and lack of a trailing newline after `]`.
+3. Use a unique `id`. Wednesday studies currently use ids such as `wed-2-corinthians-12-1-10`.
+4. Write `date` as `YYYY-MM-DD`.
+5. The morning Ephesians bot may omit `series` and `source`. Those notes continue to group under Ephesians.
+6. Any other series must set `series` to the sidebar display name. Set `source` when the origin should be shown on the study.
+7. Keep `content` as Markdown. Headings (`##`, `###`) become the in-study table of contents.
+
+Example of a second-series entry:
+```json
+{
+  "id": "wed-2-corinthians-12-11-21",
+  "title": "2 Corinthians 12:11–21: \"Not Yours, but You\"",
+  "passage": "2 Corinthians 12:11–21",
+  "date": "2026-12-30",
+  "tags": ["2-corinthians", "integrity"],
+  "series": "2 Corinthians (Wednesday Study)",
+  "source": "Church Wednesday Study",
+  "content": "Full Markdown content of the study"
+}
+```
+
+After appending, refresh the page. Search, Cross-Refs, addenda, and related studies all read the full `notes.json` file, so they include every series.
 
 ## Addenda (follow-up discussions)
 A study entry may include an optional `addenda` array for follow-up dialogue that belongs with that day's study but is not the main entry. Entries without `addenda` continue to work as before.
@@ -74,7 +109,7 @@ A short Related studies list at the end of each study ranks other notes by share
 Run the regression tests with:
 
 ```bash
-node --test tests/scripture-refs.test.js tests/citation-index.test.js tests/openbible-xrefs.test.js
+node --test tests/scripture-refs.test.js tests/citation-index.test.js tests/openbible-xrefs.test.js tests/series.test.js
 node tests/scan-notes.js
 node tests/scan-citations.js
 ```
