@@ -192,6 +192,84 @@
     return headings;
   }
 
+  function normalizePassageKey(passage) {
+    return String(passage || '')
+      .replace(/[\u2013\u2014]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function studyFocusLabel(note) {
+    const title = String((note && note.title) || '').trim();
+    const passage = String((note && note.passage) || '').trim();
+    if (!title) return 'Untitled study';
+    let rest = title;
+    if (passage) {
+      const variants = [passage, passage.replace(/[\u2013\u2014]/g, '-'), passage.replace(/-/g, '\u2013')];
+      variants.forEach(function (variant) {
+        if (!variant) return;
+        const escaped = variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        rest = rest.replace(new RegExp('^' + escaped + '\\s*[:\\-\u2013\u2014]\\s*', 'i'), '');
+      });
+    }
+    rest = rest.replace(/^[\s:\-\u2013\u2014]+/, '').trim();
+    const beforeColon = rest.split(/\s*:\s*/)[0].trim();
+    if (beforeColon && beforeColon.length <= 42) rest = beforeColon;
+    rest = rest.replace(/\s*\([^)]*\)\s*$/, '').trim();
+    if (!rest) rest = title;
+    if (rest.length > 52) rest = rest.slice(0, 50).replace(/\s+\S*$/, '') + '\u2026';
+    return rest;
+  }
+
+  function groupNotesByPassage(list) {
+    const groups = [];
+    const byKey = {};
+    (Array.isArray(list) ? list : []).forEach(function (note) {
+      const label = String((note && note.passage) || 'Other passages').trim() || 'Other passages';
+      const key = normalizePassageKey(label) || 'other-passages';
+      if (!byKey[key]) {
+        byKey[key] = { key: key, passage: label, notes: [] };
+        groups.push(byKey[key]);
+      }
+      byKey[key].notes.push(note);
+    });
+    return groups;
+  }
+
+  function seriesNotesInReadingOrder(notes, seriesName) {
+    return sortNotes(notes)
+      .filter(function (note) {
+        return !seriesName || getSeriesName(note) === seriesName;
+      })
+      .slice()
+      .reverse();
+  }
+
+  function adjacentStudy(notes, currentId, seriesName, direction) {
+    const ordered = seriesNotesInReadingOrder(notes, seriesName);
+    const index = ordered.findIndex(function (note) { return note && note.id === currentId; });
+    if (index < 0) return null;
+    const nextIndex = direction < 0 ? index - 1 : index + 1;
+    return ordered[nextIndex] || null;
+  }
+
+  function searchSnippet(note, query, radius) {
+    const q = String(query || '').trim();
+    if (!q || !note) return '';
+    const hay = [note.title, note.passage, note.content, addendaSearchText(note)].join('\n');
+    const lower = hay.toLowerCase();
+    const at = lower.indexOf(q.toLowerCase());
+    if (at < 0) return '';
+    const span = typeof radius === 'number' ? radius : 72;
+    const start = Math.max(0, at - span);
+    const end = Math.min(hay.length, at + q.length + span);
+    let snippet = hay.slice(start, end).replace(/\s+/g, ' ').trim();
+    if (start > 0) snippet = '\u2026' + snippet;
+    if (end < hay.length) snippet = snippet + '\u2026';
+    return snippet;
+  }
+
   function nestHeadings(headings) {
     const tree = [];
     (Array.isArray(headings) ? headings : []).forEach(function (item) {
@@ -225,6 +303,11 @@
     filterNotes: filterNotes,
     extractHeadings: extractHeadings,
     nestHeadings: nestHeadings,
-    slugifyHeading: slugifyHeading
+    slugifyHeading: slugifyHeading,
+    studyFocusLabel: studyFocusLabel,
+    groupNotesByPassage: groupNotesByPassage,
+    seriesNotesInReadingOrder: seriesNotesInReadingOrder,
+    adjacentStudy: adjacentStudy,
+    searchSnippet: searchSnippet
   };
 });

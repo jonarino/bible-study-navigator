@@ -116,6 +116,37 @@ describe('search, headings, and cross-series indexes', () => {
     assert.equal(headings[0].id, 'bridge');
   });
 
+  it('uses the study focus as a compact navigation label', () => {
+    assert.equal(StudySeries.studyFocusLabel({
+      title: 'Ephesians 3:1–6: Word Studies (Day 2)',
+      passage: 'Ephesians 3:1–6'
+    }), 'Word Studies');
+    assert.equal(StudySeries.studyFocusLabel({
+      title: '2 Corinthians 12:11–21: "Not Yours, but You"',
+      passage: '2 Corinthians 12:11–21'
+    }), '"Not Yours, but You"');
+    assert.equal(StudySeries.studyFocusLabel({
+      title: 'Ephesians 3:1-6 — Christology: Who Christ is and what He has done',
+      passage: 'Ephesians 3:1–6'
+    }), 'Christology');
+  });
+
+  it('groups a series list by passage and finds neighboring studies in reading order', () => {
+    const grouped = StudySeries.groupNotesByPassage([fixtures[2], fixtures[0]]);
+    assert.equal(grouped.length, 2);
+    const previous = StudySeries.adjacentStudy(notes, 'wed-2-corinthians-12-11-21', '2 Corinthians (Wednesday Study)', -1);
+    const next = StudySeries.adjacentStudy(notes, 'wed-2-corinthians-12-1-10', '2 Corinthians (Wednesday Study)', 1);
+    assert.equal(previous.id, 'wed-2-corinthians-12-1-10');
+    assert.equal(next.id, 'wed-2-corinthians-12-11-21');
+  });
+
+  it('returns a search snippet around the first match', () => {
+    const snippet = StudySeries.searchSnippet(fixtures[1], 'integrity-missing', 20);
+    assert.equal(snippet, '');
+    const hit = StudySeries.searchSnippet(fixtures[0], '3:10', 12);
+    assert.match(hit, /3:10/);
+  });
+
   it('nests subsection headings under the preceding section', () => {
     const tree = StudySeries.nestHeadings([
       { level: 2, text: '1. Context and overview', id: 'context' },
