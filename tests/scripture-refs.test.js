@@ -192,6 +192,16 @@ describe('false positives and non-canonical citations', () => {
     assert.deepEqual(normalized('Behind 3:2'), ['Ephesians 3:2']);
     assert.deepEqual(normalized('Echoing 3:2'), ['Ephesians 3:2']);
     assert.deepEqual(normalized('Christ. 3:12-13'), ['Ephesians 3:12-13']);
+    [
+      'Notice 3:10', 'Consider 3:10', 'Recall 3:10', 'Although 3:10', 'Today 3:10',
+      'Within 3:10', 'Review 3:10', 'Contrast 3:10', 'Unlike 3:10', 'If 3:10',
+      'Thus 3:10', 'Similarly 3:10', 'Likewise 3:10', 'Finally 3:10', 'Focus 3:10',
+      'Study 3:10', 'Take 3:10', 'Observe 3:10', 'Look 3:10', 'Remember 3:10',
+      'How 3:10', 'Why 3:10', 'Does 3:10'
+    ].forEach((text) => {
+      assert.deepEqual(normalized(text), ['Ephesians 3:10'], text);
+    });
+    assert.deepEqual(normalized('Ignatius 3:1'), []);
   });
 });
 
@@ -201,14 +211,49 @@ describe('v./vv. context', () => {
     assert.deepEqual(normalized(text), ['Ephesians 2:11-22', 'Ephesians 3:1', 'Ephesians 3:2']);
   });
 
-  it('keeps v./vv. inside the same paragraph or parenthetical as the named chapter', () => {
+  it('defaults unattached v./vv. to the study chapter even after another citation', () => {
+    const passage = { passage: '2 Corinthians 12:11–21' };
     assert.deepEqual(
-      normalized('Isa 22:19 uses the word. The Hebrew there is X in v. 19 and Y in v. 21.'),
-      ['Isaiah 22:19', 'Isaiah 22:19', 'Isaiah 22:21']
+      normalized('Compare 1 Thess 4:6, where it is used of defrauding a brother. The two questions in vv. 17–18', passage),
+      ['1 Thessalonians 4:6', '2 Corinthians 12:17-18']
     );
+    assert.deepEqual(
+      normalized('Christ "humbled himself" (Phil 2:8). In v. 21', passage),
+      ['Philippians 2:8', '2 Corinthians 12:21']
+    );
+    assert.deepEqual(
+      normalized('(1 Sam 12:3–5) closely parallels vv. 16–18', passage),
+      ['1 Samuel 12:3-5', '2 Corinthians 12:16-18']
+    );
+    assert.deepEqual(
+      normalized('(Luke 19:41). Paul stands in that line when he expects to "mourn" over the unrepentant (v. 21', passage),
+      ['Luke 19:41', '2 Corinthians 12:21']
+    );
+    assert.deepEqual(
+      normalized('(11:13–15, Satan\'s "servants"). The hardships list in v.10', { passage: '2 Corinthians 12:1–10' }),
+      ['2 Corinthians 11:13-15', '2 Corinthians 12:10']
+    );
+    assert.deepEqual(
+      normalized('Christ who became poor (8:9), behind "spend and be spent" (v. 15', passage),
+      ['2 Corinthians 8:9', '2 Corinthians 12:15']
+    );
+  });
+
+  it('inherits v./vv. only when they are attached to a named chapter', () => {
     assert.deepEqual(
       normalized('In LXX Daniel 2 (vv. 18–19, 27–30, 47)'),
       ['Daniel 2', 'Daniel 2:18-19', 'Daniel 2:27-30', 'Daniel 2:47']
+    );
+    assert.deepEqual(
+      normalized('Gen 10 (vv. 5, 20, 31–32)'),
+      ['Genesis 10', 'Genesis 10:5', 'Genesis 10:20', 'Genesis 10:31-32']
+    );
+  });
+
+  it('leaves a loose v. unlinked when it overlaps another citation in the same paragraph', () => {
+    assert.deepEqual(
+      normalized('Isa 22:19, 21 uses the word. The Hebrew there is X in v. 19 and Y in v. 21.'),
+      ['Isaiah 22:19']
     );
   });
 });
@@ -231,6 +276,9 @@ describe('HTML linking', () => {
   it('keeps v. context across inline tags and resets it across paragraphs', () => {
     const same = ScriptureRefs.linkScriptureInHtml('<p>Isa 22:19 uses the word in <em>v. 19</em>.</p>', EPH);
     assert.match(same, /data-ref="Isaiah 22:19"/);
+    assert.doesNotMatch(same, /data-ref="Ephesians 3:19"/);
+    const attached = ScriptureRefs.linkScriptureInHtml('<p>Daniel 2 (<em>vv. 18–19</em>)</p>', EPH);
+    assert.match(attached, /data-ref="Daniel 2:18-19"/);
     const reset = ScriptureRefs.linkScriptureInHtml('<p>See 2:11-22.</p><p><strong>v.1:</strong> Paul</p>', EPH);
     assert.match(reset, /data-ref="Ephesians 3:1"/);
     assert.doesNotMatch(reset, /data-ref="Ephesians 2:1"/);

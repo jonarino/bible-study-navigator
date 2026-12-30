@@ -165,21 +165,68 @@
     '3': ['3', 'III', 'Third', '3rd']
   };
 
-  const PROSE_LEADINS = {
-    in: true, of: true, and: true, to: true, on: true, at: true, for: true, from: true,
-    also: true, so: true, cf: true, compare: true, reach: true, what: true, behind: true,
-    after: true, like: true, section: true, up: true, the: true, until: true, where: true,
-    that: true, likely: true, finished: true, repeats: true, matching: true, toward: true,
-    dedicated: true, bridges: true, start: true, now: true, as: true, our: true, put: true,
-    tilts: true, given: true, is: true, makes: true, read: true, whether: true, echoing: true,
-    revisit: true, see: true, grounds: true, by: true, echoes: true, anticipates: true,
-    a: true, an: true, or: true, but: true, with: true, this: true, these: true, those: true,
-    then: true, than: true, into: true, about: true, through: true, before: true, between: true,
-    under: true, over: true, near: true, here: true, there: true, when: true, while: true,
-    because: true, since: true, plus: true, both: true, each: true, only: true, just: true,
-    even: true, still: true, yet: true, next: true, last: true, verse: true, verses: true,
-    chapter: true, chapters: true, passage: true, text: true, line: true, note: true
-  };
+  const PROSE_LEADINS = {};
+  ('a an the this that these those in of and to on at for from also so cf compare ' +
+    'reach what behind after like section up until where likely finished repeats matching ' +
+    'toward dedicated bridges start now as our put tilts given is makes read whether echoing ' +
+    'revisit see grounds by echoes anticipates or but with then than into about through before ' +
+    'between under over near here there when while because since plus both each only just even ' +
+    'still yet next last verse verses chapter chapters passage text line note notice consider ' +
+    'recall although though today within review contrast unlike if thus similarly likewise finally ' +
+    'focus study take observe look remember how why does do did done can could should would may ' +
+    'might must shall will are was were be been being have has had not no nor yes again once ' +
+    'already always never often sometimes perhaps maybe indeed rather instead however therefore ' +
+    'hence moreover furthermore meanwhile otherwise else above below across against along among ' +
+    'around beside besides beyond despite except inside outside upon onto off out down away back ' +
+    'forth together apart per via versus vs eg ie viz namely especially particularly specifically ' +
+    'generally usually clearly simply merely almost quite very too more most less least many much ' +
+    'few several some any all every either neither one two three first second third another other ' +
+    'such same own new old good great little long early late soon later earlier previously ' +
+    'recently currently presently actually really truly certainly surely probably possibly ' +
+    'apparently obviously naturally of course course well okay ok please let lets say says said ' +
+    'tell tells told ask asks asked show shows showed shown keep keeps kept leave leaves left ' +
+    'come comes came go goes went get gets got give gives gave given make makes made find finds ' +
+    'found know knows knew think thinks thought feel feels felt seem seems seemed become becomes ' +
+    'became begin begins began start starts started continue continues continued follow follows ' +
+    'followed turn turns turned return returns returned bring brings brought hold holds held ' +
+    'stand stands stood sit sits sat run runs ran move moves moved open opens opened close closes ' +
+    'closed call calls called name names named mean means meant use uses used need needs needed ' +
+    'want wants wanted try tries tried help helps helped work works worked live lives lived ' +
+    'love loves loved hear hears heard speak speaks spoke spoken write writes wrote written ' +
+    'read reads reading point points pointed note notes noted mark marks marked list lists listed ' +
+    'add adds added include includes included exclude excludes excluded omit omits omitted ' +
+    'skip skips skipped ignore ignores ignored avoid avoids avoided prefer prefers preferred ' +
+    'choose chooses chose chosen pick picks picked select selects selected check checks checked ' +
+    'test tests tested prove proves proved confirm confirms confirmed deny denies denied ' +
+    'accept accepts accepted reject rejects rejected agree agrees agreed disagree disagrees ' +
+    'question questions questioned answer answers answered explain explains explained describe ' +
+    'describes described discuss discusses discussed mention mentions mentioned cite cites cited ' +
+    'quote quotes quoted refer refers referred relate relates related connect connects connected ' +
+    'compare compares compared contrast contrasts contrasted distinguish distinguishes ' +
+    'emphasize emphasizes emphasized stress stresses stressed highlight highlights highlighted ' +
+    'underline underlines underscored underscore focus focuses focused center centers centered ' +
+    'base bases based ground grounds grounded root roots rooted build builds built form forms ' +
+    'formed shape shapes shaped frame frames framed set sets setting place places placed put ' +
+    'puts putting lay lays laid rest rests rested remain remains remained stay stays stayed ' +
+    'wait waits waited watch watches watched look looks looked see sees saw seen hear hear ' +
+    'listen listens listened notice notices noticed observe observes observed consider considers ' +
+    'considered recall recalls recalled remember remembers remembered forget forgets forgot ' +
+    'imagine imagines imagined suppose supposes supposed assume assumes assumed expect expects ' +
+    'expected hope hopes hoped wish wishes wished fear fears feared worry worries worried ' +
+    'doubt doubts doubted believe believes believed trust trusts trusted understand understands ' +
+    'understood realize realizes realized recognize recognizes recognized identify identifies ' +
+    'identified define defines defined interpret interprets interpreted translate translates ' +
+    'translated paraphrase paraphrases apply applies applied practice practices practiced ' +
+    'teach teaches taught learn learns learned study studies studied review reviews reviewed ' +
+    'preview survey surveys surveyed outline outlines outlined summarize summarizes summarized ' +
+    'introduce introduces introduced conclude concludes concluded begin beginning end ends ended ' +
+    'finish finishes finished complete completes completed stop stops stopped pause pauses ' +
+    'today tonight tomorrow yesterday morning evening night week month year day days time times ' +
+    'people person man woman child children reader readers student students church churches ' +
+    'israel jerusalem corinth ephesus rome macedonia galatia philippi colossae thessalonica'
+  ).split(/\s+/).forEach(function (word) {
+    if (word) PROSE_LEADINS[word] = true;
+  });
 
   const AMBIGUOUS_BOOK_WORDS = {
     peter: true, corinthians: true, samuel: true, kings: true, chronicles: true,
@@ -437,15 +484,80 @@
     const token = tokenMatch[1];
     const bare = token.replace(/\.$/, '');
     const key = bare.toLowerCase();
-    if (PROSE_LEADINS[key]) return false;
     if (resolveBook(bare)) return false;
     if (AMBIGUOUS_BOOK_WORDS[key]) return true;
-    // A trailing period on a longer word is usually a sentence boundary
-    // ("Christ. 3:12-13"), not a citation abbreviation ("Did. 3:1").
-    if (/\.$/.test(token)) return bare.length <= 5;
+    // A trailing period on a short token is a citation abbreviation ("Did. 3:1").
+    // A trailing period on a longer word is usually a sentence boundary ("Christ. 3:12-13").
+    if (/\.$/.test(token)) {
+      if (key === 'cf' || key === 'eg' || key === 'ie' || key === 'viz') return false;
+      return bare.length <= 5;
+    }
+    if (PROSE_LEADINS[key]) return false;
     if (/^[A-Z]{2,5}$/.test(bare)) return true;
-    if (/^[A-Z][A-Za-z]+$/.test(bare)) return true;
+    if (/^[A-Z][A-Za-z]+$/.test(bare)) return !PROSE_LEADINS[key];
     return false;
+  }
+
+  function paragraphStart(source, index) {
+    const before = source.slice(0, index);
+    let start = 0;
+    const breaks = before.match(/\n\s*\n|\n(?=#{1,6}\s)|\n(?=\s*(?:[-*+]|\d+[.)])\s)/g);
+    if (!breaks) return 0;
+    let cursor = 0;
+    const re = /\n\s*\n|\n(?=#{1,6}\s)|\n(?=\s*(?:[-*+]|\d+[.)])\s)/g;
+    let match;
+    while ((match = re.exec(before))) start = match.index + match[0].length;
+    return start;
+  }
+
+  function attachedVvContext(source, index, options) {
+    const before = String(options.prefix || '') + source.slice(0, index);
+    if (!/\(\s*$/.test(before)) return null;
+    const windowStart = Math.max(0, before.length - 80);
+    const window = before.slice(windowStart).replace(/\(\s*$/, '');
+    const found = findScriptureRefs(window, {
+      passage: options.passage,
+      book: options.book,
+      chapter: options.chapter,
+      allowBare: options.allowBare,
+      skipVv: true
+    });
+    if (!found.length) return null;
+    const last = found[found.length - 1];
+    if (window.slice(last.end).trim()) return null;
+    return {
+      book: last.ref.book,
+      chapter: last.ref.endChapter || last.ref.startChapter
+    };
+  }
+
+  function vvOverlapsOtherCitation(source, index, ref, defaultBook, defaultChapter, options) {
+    const combined = String(options.prefix || '') + source;
+    const combinedIndex = String(options.prefix || '').length + index;
+    const start = paragraphStart(combined, combinedIndex);
+    const paragraph = combined.slice(start, combinedIndex);
+    const prior = findScriptureRefs(paragraph, {
+      passage: options.passage,
+      book: options.book,
+      chapter: options.chapter,
+      allowBare: options.allowBare,
+      skipVv: true
+    });
+    return prior.some(function (match) {
+      const other = match.ref;
+      // Same-book citations, including other chapters, do not override the study-chapter default.
+      if (other.book === defaultBook) return false;
+      const verses = [other.startVerse, other.endVerse];
+      const tail = paragraph.slice(match.end).match(/^\s*,\s*(\d+(?:\s*,\s*\d+)*)/);
+      if (tail) {
+        tail[1].split(/\s*,\s*/).forEach(function (part) {
+          verses.push(parseInt(part, 10));
+        });
+      }
+      return verses.some(function (verse) {
+        return verse != null && ref.startVerse <= verse && ref.endVerse >= verse;
+      });
+    });
   }
 
   function crossedBlock(source, from, to) {
@@ -694,7 +806,14 @@
         }
       }
 
-      const vv = parseVv(source, i, vvBook || defaultBook, vvChapter || defaultChapter);
+      const attached = options.skipVv ? null : attachedVvContext(source, i, options);
+      const vvBookNow = attached ? attached.book : defaultBook;
+      const vvChapterNow = attached ? attached.chapter : defaultChapter;
+      const vv = options.skipVv ? null : parseVv(source, i, vvBookNow, vvChapterNow);
+      if (vv && !attached && vvOverlapsOtherCitation(source, i, vv.ref, defaultBook, defaultChapter, options)) {
+        i = vv.end;
+        continue;
+      }
       if (vv) {
         matches.push({
           start: i,
@@ -809,8 +928,7 @@
     const blockTags = { p: true, li: true, h1: true, h2: true, h3: true, h4: true, h5: true, h6: true, blockquote: true, div: true, section: true, article: true, tr: true, ul: true, ol: true, table: true, br: true, hr: true };
     const passageContext = parsePassageContext(options.passage || '');
     let skipDepth = 0;
-    let vvBook = options.vvBook || options.book || passageContext.book;
-    let vvChapter = options.vvChapter || options.chapter || passageContext.chapter;
+    let blockPrefix = '';
     return parts.map(function (part) {
       if (!part) return part;
       if (part[0] === '<') {
@@ -819,10 +937,7 @@
         const tag = ((close && close[1]) || (open && open[1]) || '').toLowerCase();
         if (close && skipTags[tag]) skipDepth = Math.max(0, skipDepth - 1);
         else if (open && skipTags[tag] && !/\/>$/.test(part) && part[1] !== '/') skipDepth++;
-        if (blockTags[tag]) {
-          vvBook = options.book || passageContext.book;
-          vvChapter = options.chapter || passageContext.chapter;
-        }
+        if (blockTags[tag]) blockPrefix = '';
         return part;
       }
       if (skipDepth) return part;
@@ -831,13 +946,9 @@
         book: options.book,
         chapter: options.chapter,
         allowBare: options.allowBare,
-        vvBook: vvBook,
-        vvChapter: vvChapter
+        prefix: blockPrefix
       });
-      if (linked.last) {
-        vvBook = linked.last.ref.book;
-        vvChapter = linked.last.ref.endChapter || linked.last.ref.startChapter;
-      }
+      blockPrefix += part;
       return linked.html;
     }).join('');
   }
