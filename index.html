@@ -38,15 +38,19 @@
 <div id="main">
   <div id="toolbar">
     <button type="button" id="menu-btn" class="icon-btn" aria-label="Open study list">Studies</button>
-    <div id="current-kicker">
-      <span id="current-series"></span>
-      <span id="current-title"></span>
-    </div>
-    <button type="button" id="prev-study" class="toolbar-btn" aria-label="Previous study in this series">Previous</button>
-    <button type="button" id="next-study" class="toolbar-btn" aria-label="Next study in this series">Next</button>
-    <button type="button" id="graph-btn" class="toolbar-btn">Cross-Refs</button>
+    <span class="toolbar-spacer"></span>
+    <button type="button" id="prev-study" class="toolbar-btn desktop-action" aria-label="Previous study in this series">Previous</button>
+    <button type="button" id="next-study" class="toolbar-btn desktop-action" aria-label="Next study in this series">Next</button>
+    <button type="button" id="graph-btn" class="toolbar-btn desktop-action">Cross-Refs</button>
     <button type="button" id="toggle-verses" class="toolbar-btn" aria-pressed="false">Scripture</button>
-    <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Switch color theme">Light</button>
+    <button type="button" id="theme-toggle" class="theme-toggle desktop-action" aria-label="Switch color theme">Light</button>
+    <button type="button" id="more-btn" class="toolbar-btn" aria-expanded="false" aria-controls="more-menu">More</button>
+    <div id="more-menu" hidden>
+      <button type="button" id="more-prev">Previous study</button>
+      <button type="button" id="more-next">Next study</button>
+      <button type="button" id="more-crossrefs">Cross-references</button>
+      <button type="button" id="more-theme">Switch color theme</button>
+    </div>
   </div>
   <main id="content" tabindex="-1"></main>
 </div>

@@ -255,10 +255,34 @@
 
   function studyMetaHtml(note) {
     const bits = [];
+    if (note.passage) bits.push(escapeHtml(note.passage));
     if (note.date) bits.push(escapeHtml(formatDateLong(note.date)));
     if (note.source) bits.push(escapeHtml(note.source));
+    else bits.push(escapeHtml(getSeriesKey(note)));
     if (!bits.length) return '';
     return '<p class="study-meta">' + bits.join(' · ') + '</p>';
+  }
+
+  function studyListLabel(note, addendumTitle) {
+    const label = StudySeries.studyListLabel(note);
+    return addendumTitle ? label + ' · ' + addendumTitle : label;
+  }
+
+  function noteById(id) {
+    return notes.find(function (note) { return note.id === id; }) || null;
+  }
+
+  function hideDuplicateDateLine(root, note) {
+    if (!root || !note || !note.date) return;
+    const first = root.firstElementChild;
+    if (!first || first.tagName !== 'P') return;
+    const text = (first.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 90) return;
+    const year = String(note.date).slice(0, 4);
+    const month = formatDate(note.date).split(' ')[0].replace('.', '');
+    const looksDated = text.indexOf(year) !== -1 || new RegExp('\\b' + month, 'i').test(text);
+    const emphasized = first.querySelector('em, i');
+    if (looksDated && (emphasized || /study|day/i.test(text))) first.remove();
   }
 
   function assignHeadingIds(root) {
@@ -279,11 +303,9 @@
     return headings;
   }
 
-  function renderStudyToc(headings) {
-    if (!headings || headings.length < 2) return '';
+  function tocListHtml(headings) {
     const tree = StudySeries.nestHeadings(headings);
-    let html = '<details class="study-toc"' + (isNarrow() ? '' : ' open') + '>';
-    html += '<summary>In this study</summary><ol>';
+    let html = '<ol>';
     tree.forEach(function (item) {
       html += '<li class="toc-h2"><a href="#' + escapeHtml(item.id) + '">' + escapeHtml(item.text) + '</a>';
       if (item.children && item.children.length) {
@@ -295,8 +317,17 @@
       }
       html += '</li>';
     });
-    html += '</ol></details>';
+    html += '</ol>';
     return html;
+  }
+
+  function renderStudyToc(headings) {
+    if (!headings || headings.length < 2) return { inline: '', rail: '' };
+    const list = tocListHtml(headings);
+    return {
+      inline: '<details class="study-toc study-toc-inline"><summary>In this study</summary>' + list + '</details>',
+      rail: '<aside class="study-toc-rail" aria-label="In this study"><p class="toc-rail-label">In this study</p>' + list + '</aside>'
+    };
   }
 
   function wireStudyToc() {
@@ -326,12 +357,12 @@
     html += '<button type="button" class="prev"' + (pair.prev ? '' : ' disabled') +
       (pair.prev ? ' data-study-id="' + escapeHtml(pair.prev.id) + '"' : '') + '>' +
       '<span class="dir">Previous</span><span class="label">' +
-      escapeHtml(pair.prev ? StudySeries.studyFocusLabel(pair.prev) : 'Start of series') +
+      escapeHtml(pair.prev ? studyListLabel(pair.prev) : 'Start of series') +
       '</span></button>';
     html += '<button type="button" class="next"' + (pair.next ? '' : ' disabled') +
       (pair.next ? ' data-study-id="' + escapeHtml(pair.next.id) + '"' : '') + '>' +
       '<span class="dir">Next</span><span class="label">' +
-      escapeHtml(pair.next ? StudySeries.studyFocusLabel(pair.next) : 'Latest study') +
+      escapeHtml(pair.next ? studyListLabel(pair.next) : 'Latest study') +
       '</span></button></nav>';
     return html;
   }
@@ -362,13 +393,9 @@
     options = options || {};
     currentView = 'study';
     currentNote = note;
-    document.getElementById('current-series').textContent = getSeriesKey(note);
-    document.getElementById('current-title').textContent = note.title;
     document.title = note.title + ' · Bible Study Navigator';
     const addenda = getAddenda(note);
-    const html = '<article class="study-shell">' +
-      '<p class="study-running"><span>' + escapeHtml(note.passage || '') + '</span><span>' +
-      escapeHtml(getSeriesKey(note)) + '</span></p>' +
+    const html = '<div class="study-layout"><article class="study-shell">' +
       '<h1 class="study-title">' + escapeHtml(note.title) + '</h1>' +
       studyMetaHtml(note) +
       renderAddendaJump(addenda) +
@@ -376,16 +403,19 @@
       renderStudyNav(note) +
       renderAddendaSection(addenda) +
       renderRelatedStudies(note) +
-      '</article>';
+      '</article></div>';
     document.getElementById('content').innerHTML = html;
     const studyBody = document.querySelector('#content .study-body');
     hideDuplicateTitle(studyBody, note.title);
+    hideDuplicateDateLine(studyBody, note);
     wrapTables(studyBody);
     linkScriptureRefs(note);
     const headings = assignHeadingIds(studyBody);
     const toc = renderStudyToc(headings);
-    const titleEl = document.querySelector('.study-title');
-    if (toc && titleEl) titleEl.insertAdjacentHTML('afterend', toc);
+    const metaEl = document.querySelector('.study-meta') || document.querySelector('.study-title');
+    if (toc.inline && metaEl) metaEl.insertAdjacentHTML('afterend', toc.inline);
+    const layout = document.querySelector('.study-layout');
+    if (toc.rail && layout) layout.insertAdjacentHTML('beforeend', toc.rail);
     wireAddendaJump();
     wireStudyToc();
     wireStudyNav(document.getElementById('content'));
@@ -513,12 +543,21 @@
     });
   }
 
+  function syncChrome() {
+    const panelOpen = versePanel.classList.contains('open');
+    const collapseSidebar = !isNarrow() && panelOpen && window.innerWidth < 1680;
+    document.body.classList.toggle('verses-open', panelOpen);
+    document.body.classList.toggle('sidebar-collapsed', collapseSidebar);
+    if (collapseSidebar) closeSidebar();
+  }
+
   function openVersePanel() {
     versePanel.hidden = false;
     versePanel.classList.add('open');
     document.getElementById('toggle-verses').setAttribute('aria-pressed', 'true');
     if (isNarrow()) overlay.classList.add('visible');
     overlay.hidden = !overlay.classList.contains('visible');
+    syncChrome();
   }
 
   async function fetchVerseText(ref, version) {
@@ -609,9 +648,10 @@
 
   function sourceLink(source) {
     const addendum = source.kind === 'addendum' ? source.addendumId : '';
+    const note = noteById(source.studyId);
     const label = source.kind === 'addendum'
-      ? source.studyTitle + ' · ' + source.addendumTitle
-      : source.studyTitle;
+      ? studyListLabel(note, source.addendumTitle)
+      : studyListLabel(note || { title: source.studyTitle, passage: '' });
     return '<a href="' + studyHash(source.studyId, addendum) + '" class="study-link" data-study-id="' + escapeHtml(source.studyId) +
       '" data-addendum-id="' + escapeHtml(addendum) + '">' + escapeHtml(label) + '</a>';
   }
@@ -625,7 +665,7 @@
     html += '<p>Other studies that share distinctive citations with this one.</p><ul>';
     related.forEach(function (item) {
       html += '<li><a href="' + studyHash(item.studyId) + '" class="study-link" data-study-id="' + escapeHtml(item.studyId) + '">' +
-        escapeHtml(item.title) + '</a>';
+        escapeHtml(studyListLabel(noteById(item.studyId) || { title: item.title })) + '</a>';
       if (item.shared.length) {
         html += '<span class="related-shared">Shared: ' +
           item.shared.map(function (s) { return escapeHtml(s.label); }).join(', ') + '</span>';
@@ -634,12 +674,6 @@
     });
     html += '</ul></section>';
     return html;
-  }
-
-  function trimCitations(cites) {
-    const list = (cites || []).filter(Boolean);
-    if (list.length <= 2) return list.map(escapeHtml).join(', ');
-    return list.slice(0, 2).map(escapeHtml).join(', ') + ' and ' + (list.length - 2) + ' more';
   }
 
   function citingStudiesHtml(refText, excludeStudyId) {
@@ -654,20 +688,15 @@
     const hidden = groups.slice(4);
     let html = '<ul class="citing-list">';
     function renderGroup(group) {
+      const note = noteById(group.studyId);
       let item = '<li><a href="' + studyHash(group.studyId) + '" class="study-link" data-study-id="' + escapeHtml(group.studyId) + '">' +
-        escapeHtml(group.studyTitle) + '</a>';
-      const cites = group.citations.concat(group.addenda.flatMap(function (a) { return a.citations; }));
-      if (cites.length) item += ' <span class="muted">(' + trimCitations(cites) + ')</span>';
+        escapeHtml(studyListLabel(note || { title: group.studyTitle })) + '</a>';
       if (group.addenda.length) {
         item += '<ul>';
         group.addenda.forEach(function (addendum) {
           item += '<li><a href="' + studyHash(group.studyId, addendum.addendumId) + '" class="study-link" data-study-id="' + escapeHtml(group.studyId) +
             '" data-addendum-id="' + escapeHtml(addendum.addendumId) + '">' +
-            escapeHtml(addendum.addendumTitle) + '</a>';
-          if (addendum.citations.length) {
-            item += ' <span class="muted">(' + trimCitations(addendum.citations) + ')</span>';
-          }
-          item += '</li>';
+            escapeHtml(addendum.addendumTitle) + '</a></li>';
         });
         item += '</ul>';
       }
@@ -765,7 +794,37 @@
       ' in ' + groups.length + ' book' + (groups.length === 1 ? '' : 's') +
       ' · ' + citationIndex.entries.length + ' cited in all</p>';
 
-    html += '<div class="graph-section"><h3>By passage</h3>';
+    const showOverview = !(graphFilters.query || graphFilters.book || graphFilters.sharedOnly);
+    if (showOverview) {
+      const ranked = filtered.slice().sort(function (a, b) {
+        return (b.studyCount - a.studyCount) || a.label.localeCompare(b.label);
+      }).slice(0, 8);
+      html += '<section class="graph-section"><h3>Most cited</h3><ol class="cited-leaders">';
+      ranked.forEach(function (entry) {
+        html += '<li><button type="button" class="open-passage" data-ref="' + escapeHtml(entry.apiRef) + '">' +
+          escapeHtml(entry.label) + '</button> <span class="cite-meta">' + entry.studyCount +
+          (entry.studyCount === 1 ? ' study' : ' studies') + '</span></li>';
+      });
+      html += '</ol></section>';
+      html += '<section class="graph-section"><h3>Books</h3>';
+      [['Old Testament', 0, 39], ['New Testament', 39, 66]].forEach(function (band) {
+        const bandGroups = groups.filter(function (bookGroup) {
+          const order = ScriptureRefs.BOOK_ORDER.indexOf(bookGroup.book);
+          return order >= band[1] && order < band[2];
+        });
+        if (!bandGroups.length) return;
+        html += '<h4 class="testament-label">' + band[0] + '</h4><div class="book-grid">';
+        bandGroups.forEach(function (bookGroup) {
+          const count = bookGroup.chapters.reduce(function (sum, chapter) { return sum + chapter.entries.length; }, 0);
+          html += '<button type="button" class="book-chip" data-book="' + escapeHtml(bookGroup.book) + '">' +
+            '<span>' + escapeHtml(bookGroup.book) + '</span><span class="cite-meta">' + count + '</span></button>';
+        });
+        html += '</div>';
+      });
+      html += '</section>';
+    }
+
+    html += '<div class="graph-section"' + (showOverview ? ' hidden' : '') + '><h3>By passage</h3>';
     if (!groups.length) html += '<p class="muted">No passages match these filters.</p>';
     const expandBooks = !!(graphFilters.query || graphFilters.book || graphFilters.sharedOnly);
     groups.forEach(function (bookGroup) {
@@ -804,14 +863,12 @@
       html += '<details class="topic-block"><summary>' + escapeHtml(topic.tag) +
         ' <span class="cite-meta">' + topic.notes.length + '</span></summary><ul class="topic-notes">';
       topic.notes.forEach(function (note) {
-        html += '<li><a href="' + studyHash(note.id) + '" class="study-link" data-study-id="' + escapeHtml(note.id) + '">' + escapeHtml(note.title) + '</a></li>';
+        html += '<li><a href="' + studyHash(note.id) + '" class="study-link" data-study-id="' + escapeHtml(note.id) + '">' + escapeHtml(studyListLabel(note)) + '</a></li>';
       });
       html += '</ul></details>';
     });
     html += '</div></div>';
     content.innerHTML = html;
-    document.getElementById('current-series').textContent = 'Library';
-    document.getElementById('current-title').textContent = 'Cross-references';
     document.title = 'Cross-references · Bible Study Navigator';
     updateToolbarNav(null);
     wireGraphView();
@@ -850,6 +907,12 @@
     });
     document.querySelectorAll('.open-passage').forEach(function (btn) {
       btn.addEventListener('click', function () { loadVerse(btn.dataset.ref); });
+    });
+    document.querySelectorAll('.book-chip').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        graphFilters.book = btn.dataset.book || '';
+        showGraph({ silent: true });
+      });
     });
     wireStudyLinks(document.getElementById('graph-view'));
   }
@@ -891,12 +954,15 @@
 
   function openSidebar() {
     sidebar.classList.add('open');
-    overlay.classList.add('visible');
-    overlay.hidden = false;
+    if (isNarrow() || document.body.classList.contains('sidebar-collapsed')) {
+      overlay.classList.add('visible');
+      overlay.hidden = false;
+    }
   }
   function closeSidebar() {
     sidebar.classList.remove('open');
-    if (!versePanel.classList.contains('open') || !isNarrow()) {
+    const panelNeedsOverlay = versePanel.classList.contains('open') && isNarrow();
+    if (!panelNeedsOverlay) {
       overlay.classList.remove('visible');
       overlay.hidden = true;
     }
@@ -904,17 +970,29 @@
   function closeVersePanel() {
     clearUnpinnedVerses();
     versePanel.classList.remove('open');
+    versePanel.hidden = true;
     document.getElementById('toggle-verses').setAttribute('aria-pressed', 'false');
+    syncChrome();
     if (!sidebar.classList.contains('open')) {
       overlay.classList.remove('visible');
       overlay.hidden = true;
     }
   }
 
+  function closeMoreMenu() {
+    const menu = document.getElementById('more-menu');
+    const btn = document.getElementById('more-btn');
+    if (!menu || !btn) return;
+    menu.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+  }
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('studyTheme', theme);
     document.getElementById('theme-toggle').textContent = theme === 'light' ? 'Dark' : 'Light';
+    const moreTheme = document.getElementById('more-theme');
+    if (moreTheme) moreTheme.textContent = theme === 'light' ? 'Use dark theme' : 'Use light theme';
   }
 
   document.getElementById('search-input').addEventListener('input', function (e) {
@@ -923,7 +1001,7 @@
   });
 
   document.getElementById('menu-btn').onclick = openSidebar;
-  overlay.onclick = function () { closeSidebar(); closeVersePanel(); };
+  overlay.onclick = function () { closeSidebar(); if (isNarrow()) closeVersePanel(); closeMoreMenu(); };
   document.getElementById('toggle-verses').onclick = function () {
     if (versePanel.classList.contains('open')) closeVersePanel();
     else openVersePanel();
@@ -934,10 +1012,34 @@
     const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     applyTheme(next);
   };
+  document.getElementById('more-btn').onclick = function () {
+    const menu = document.getElementById('more-menu');
+    const open = menu.hidden;
+    menu.hidden = !open;
+    document.getElementById('more-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  document.getElementById('more-prev').onclick = function () {
+    closeMoreMenu();
+    document.getElementById('prev-study').click();
+  };
+  document.getElementById('more-next').onclick = function () {
+    closeMoreMenu();
+    document.getElementById('next-study').click();
+  };
+  document.getElementById('more-crossrefs').onclick = function () {
+    closeMoreMenu();
+    showGraph();
+  };
+  document.getElementById('more-theme').onclick = function () {
+    closeMoreMenu();
+    document.getElementById('theme-toggle').click();
+  };
+  window.addEventListener('resize', syncChrome);
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') {
       closeSidebar();
       closeVersePanel();
+      closeMoreMenu();
     }
     if (event.key === '/' && event.target === document.body) {
       event.preventDefault();

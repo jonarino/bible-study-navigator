@@ -222,6 +222,14 @@
     return rest;
   }
 
+  function studyListLabel(note) {
+    if (!note) return '';
+    const passage = String(note.passage || '').trim();
+    const focus = studyFocusLabel(note);
+    if (passage && focus && focus !== passage) return passage + ' · ' + focus;
+    return focus || passage || String(note.title || '');
+  }
+
   function groupNotesByPassage(list) {
     const groups = [];
     const byKey = {};
@@ -305,6 +313,7 @@
     nestHeadings: nestHeadings,
     slugifyHeading: slugifyHeading,
     studyFocusLabel: studyFocusLabel,
+    studyListLabel: studyListLabel,
     groupNotesByPassage: groupNotesByPassage,
     seriesNotesInReadingOrder: seriesNotesInReadingOrder,
     adjacentStudy: adjacentStudy,

@@ -131,6 +131,13 @@ describe('search, headings, and cross-series indexes', () => {
     }), 'Christology');
   });
 
+  it('builds a compact passage and focus label for study lists', () => {
+    assert.equal(StudySeries.studyListLabel({
+      title: 'Ephesians 4:1–6: Christology (The One Lord of the Shema)',
+      passage: 'Ephesians 4:1–6'
+    }), 'Ephesians 4:1–6 · Christology');
+  });
+
   it('groups a series list by passage and finds neighboring studies in reading order', () => {
     const grouped = StudySeries.groupNotesByPassage([fixtures[2], fixtures[0]]);
     assert.equal(grouped.length, 2);

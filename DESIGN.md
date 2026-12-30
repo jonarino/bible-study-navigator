@@ -26,7 +26,9 @@ The reading measure is about 68 characters. Body size is 1.125rem on desktop and
 
 Desktop keeps a catalog rail of about 21rem. Studies are grouped by series, then by passage. Each row shows the study focus and the date.
 
-The scripture panel overlays the right edge so the reading column keeps its measure. On a phone the rail and the scripture panel become full-height drawers.
+On desktop the scripture panel sits beside the reading column. Below 1680px the catalog rail collapses while the panel is open, and Studies reopens it. On a phone the rail and the scripture panel become full-height drawers.
+
+On wide screens the contents list sits in a side rail so the study starts immediately under the title. Elsewhere it stays collapsed under the title.
 
 Tables sit in a horizontally scrollable region so Greek comparison tables remain usable on a narrow screen.
 
@@ -34,7 +36,9 @@ Tables sit in a horizontally scrollable region so Greek comparison tables remain
 
 - Series chips switch the catalog.
 - Passage groups disclose compact study rows.
-- Contents is a light disclosure under the title, labeled “In this study”.
+- Contents is a side rail on wide screens and a collapsed disclosure otherwise.
+- Study lists use the passage plus the short focus label.
+- Cross-references open on most-cited passages and a book grid grouped by testament.
 - Previous and next move through the current series in reading order.
 - Study and addendum URLs use `#/study/<id>` and `#/study/<id>/addenda/<addendum-id>`.
 - Cross-reference rows open with a real button labeled “Read …”.
