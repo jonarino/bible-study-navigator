@@ -6,6 +6,7 @@
 <title>Bible Study Navigator</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="scripture-refs.js"></script>
 <style>
   :root {
     --bg: #0f1419;
@@ -137,6 +138,7 @@
     text-underline-offset: 2px;
   }
   .scripture-link:hover { color: var(--accent-hover); }
+  .scripture-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #verse-panel {
     width: 400px;
     background: var(--panel);
@@ -451,7 +453,7 @@ function selectNote(note) {
     '<div class="study-body">' + renderMarkdown(note.content) + '</div>' +
     renderAddendaSection(addenda);
   document.getElementById('content').innerHTML = html;
-  linkScriptureRefs();
+  linkScriptureRefs(note);
   wireAddendaJump();
   document.getElementById('content').scrollTop = 0;
   renderNoteList(notes);
@@ -532,64 +534,36 @@ function wireAddendaJump() {
   };
 }
 
-// ===== Scripture linking (context-aware + ranges + abbreviations) =====
-const BOOK_ABBREVS = {
-  'gen': 'Genesis', 'ex': 'Exodus', 'exod': 'Exodus', 'lev': 'Leviticus', 'num': 'Numbers', 'deut': 'Deuteronomy',
-  'josh': 'Joshua', 'judg': 'Judges', 'ruth': 'Ruth', '1sam': '1 Samuel', '2sam': '2 Samuel',
-  '1kgs': '1 Kings', '2kgs': '2 Kings', '1chr': '1 Chronicles', '2chr': '2 Chronicles',
-  'ezra': 'Ezra', 'neh': 'Nehemiah', 'esth': 'Esther', 'job': 'Job', 'ps': 'Psalms', 'psalm': 'Psalms',
-  'prov': 'Proverbs', 'eccl': 'Ecclesiastes', 'song': 'Song of Solomon', 'isa': 'Isaiah', 'jer': 'Jeremiah',
-  'lam': 'Lamentations', 'ezek': 'Ezekiel', 'dan': 'Daniel', 'hos': 'Hosea', 'joel': 'Joel', 'amos': 'Amos',
-  'obad': 'Obadiah', 'jonah': 'Jonah', 'mic': 'Micah', 'nah': 'Nahum', 'hab': 'Habakkuk', 'zeph': 'Zephaniah',
-  'hag': 'Haggai', 'zech': 'Zechariah', 'mal': 'Malachi',
-  'matt': 'Matthew', 'mt': 'Matthew', 'mk': 'Mark', 'lk': 'Luke', 'jn': 'John', 'acts': 'Acts',
-  'rom': 'Romans', '1cor': '1 Corinthians', '2cor': '2 Corinthians', 'gal': 'Galatians', 'eph': 'Ephesians',
-  'phil': 'Philippians', 'col': 'Colossians', '1thess': '1 Thessalonians', '2thess': '2 Thessalonians',
-  '1tim': '1 Timothy', '2tim': '2 Timothy', 'titus': 'Titus', 'phlm': 'Philemon', 'heb': 'Hebrews',
-  'jas': 'James', '1pet': '1 Peter', '2pet': '2 Peter', '1jn': '1 John', '2jn': '2 John', '3jn': '3 John',
-  'jude': 'Jude', 'rev': 'Revelation'
-};
-
-function resolveBook(abbrevOrName) {
-  if (!abbrevOrName) return null;
-  const key = abbrevOrName.toLowerCase().replace(/\s+/g, '').replace(/\./g, '');
-  return BOOK_ABBREVS[key] || abbrevOrName;
+// ===== Scripture linking (reusable parser in scripture-refs.js) =====
+function linkHtmlChunk(html, passage) {
+  return ScriptureRefs.linkScriptureInHtml(html, { passage: passage || '' });
 }
 
-function linkScriptureRefs() {
+function linkScriptureRefs(note) {
   const content = document.getElementById('content');
-  let html = content.innerHTML;
-  const bookPattern = '(?:1|2|3)?\\s?(?:[A-Za-z]+)';
-  const rangeChar = '[-\u2013\u2014]';
-  const regex = new RegExp(`\\b(${bookPattern})\\s*(\\d+):(\\d+)(?:${rangeChar}(\\d+))?\\b|\\b(\\d+):(\\d+)(?:${rangeChar}(\\d+))?\\b`, 'gi');
+  const studyPassage = (note && note.passage) || (currentNote && currentNote.passage) || '';
+  const studyBody = content.querySelector('.study-body');
+  if (studyBody) studyBody.innerHTML = linkHtmlChunk(studyBody.innerHTML, studyPassage);
 
-  html = html.replace(regex, (match, book, chapter, verse, end, shortCh, shortV, shortEnd) => {
-    let resolvedBook = null;
-    let ch, v, e;
-
-    if (book) {
-      resolvedBook = resolveBook(book.trim());
-      ch = chapter;
-      v = verse;
-      e = end;
-    } else if (shortCh && currentNote) {
-      resolvedBook = (currentNote.passage || '').split(/[\\s:-]/)[0] || 'Ephesians';
-      ch = shortCh;
-      v = shortV;
-      e = shortEnd;
-    } else {
-      return match;
-    }
-
-    if (!resolvedBook) return match;
-
-    const ref = `${resolvedBook} ${ch}:${v}${e ? '-' + e : ''}`;
-    return `<span class="scripture-link" data-ref="${ref}">${match}</span>`;
+  const addenda = getAddenda(note || currentNote);
+  content.querySelectorAll('.addendum').forEach((article, i) => {
+    const addendum = addenda[i] || {};
+    const passage = addendum.passage || studyPassage;
+    const body = article.querySelector('.addendum-body');
+    if (body) body.innerHTML = linkHtmlChunk(body.innerHTML, passage);
+    const passageEl = article.querySelector('.addendum-passage');
+    if (passageEl) passageEl.innerHTML = linkHtmlChunk(passageEl.innerHTML, passage);
   });
 
-  content.innerHTML = html;
   content.querySelectorAll('.scripture-link').forEach(el => {
-    el.onclick = () => loadVerse(el.dataset.ref);
+    const open = (event) => {
+      event.preventDefault();
+      loadVerse(el.dataset.ref);
+    };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') open(event);
+    });
   });
 }
 
@@ -610,19 +584,29 @@ async function loadVerse(ref) {
       const json = await res.json();
       if (!Array.isArray(json) || json.length === 0) throw new Error('empty');
       reference = json[0].bookname + ' ' + json[0].chapter + ':' + json[0].verse +
-        (json.length > 1 ? '-' + json[json.length-1].verse : '');
+        (json.length > 1
+          ? '-' + (json[json.length-1].chapter !== json[0].chapter ? json[json.length-1].chapter + ':' : '') + json[json.length-1].verse
+          : '');
       text = json.map(v => `<strong>${v.verse}</strong> ${v.text}`).join('<br>');
     } else {
-      const clean = ref.replace(/\s+/g, '+').replace(/[\u2013\u2014]/g, '-');
-      const res = await fetch(`https://bible-api.com/${clean}?translation=kjv`);
-      if (!res.ok) throw new Error('bad ref');
-      data = await res.json();
-      reference = data.reference || ref;
-      text = data.text || '';
-      if (data.verses && data.verses.length > 1) {
-        text = data.verses.map(v => `<strong>${v.verse}</strong> ${v.text}`).join('<br>');
+      const chunks = (window.ScriptureRefs && ScriptureRefs.kjvRequestChunks)
+        ? ScriptureRefs.kjvRequestChunks(ref)
+        : [ref];
+      const verses = [];
+      for (const chunk of chunks) {
+        const clean = chunk.replace(/\s+/g, '+').replace(/[\u2013\u2014]/g, '-');
+        const res = await fetch(`https://bible-api.com/${clean}?translation=kjv`);
+        if (!res.ok) throw new Error('bad ref');
+        data = await res.json();
+        if (data.verses && data.verses.length) verses.push(...data.verses);
+        else if (data.text) verses.push({ verse: '', text: data.text });
+      }
+      if (!verses.length) throw new Error('empty');
+      reference = ref;
+      if (verses.length > 1) {
+        text = verses.map(v => `<strong>${v.verse}</strong> ${v.text}`).join('<br>');
       } else {
-        text = text.replace(/\n/g, '<br>');
+        text = (verses[0].text || '').replace(/\n/g, '<br>');
       }
     }
 
