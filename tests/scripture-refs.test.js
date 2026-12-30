@@ -48,7 +48,22 @@ describe('book recognition', () => {
       'Gen. 12:3': 'Genesis 12:3',
       '1 Cor 13:4': '1 Corinthians 13:4',
       '2 Cor 1:20': '2 Corinthians 1:20',
-      'Phlm 1:1': 'Philemon 1:1'
+      'Phlm 1:1': 'Philemon 1:1',
+      'First Peter 3:21': '1 Peter 3:21',
+      'Second Peter 1:1': '2 Peter 1:1',
+      'Third John 4': '3 John 1:4',
+      '1st Peter 3:21': '1 Peter 3:21',
+      '2nd Corinthians 1:20': '2 Corinthians 1:20',
+      '3rd John 1:4': '3 John 1:4',
+      'Am 3:1': 'Amos 3:1',
+      'Eccles 3:1': 'Ecclesiastes 3:1',
+      '1 Tm 3:1': '1 Timothy 3:1',
+      '1 Pe 3:1': '1 Peter 3:1',
+      'Ph 3:1': 'Philippians 3:1',
+      'Mi 3:1': 'Micah 3:1',
+      'Cl 3:1': 'Colossians 3:1',
+      'Tt 3:1': 'Titus 3:1',
+      'Zch 3:1': 'Zechariah 3:1'
     };
     Object.entries(samples).forEach(([input, expected]) => {
       assert.deepEqual(normalized(input, {}), [expected], input);
@@ -78,6 +93,8 @@ describe('study context and lists', () => {
     ]);
     assert.deepEqual(normalized('Galatians 1:12, 16'), ['Galatians 1:12', 'Galatians 1:16']);
     assert.deepEqual(normalized('Gal 3:14, 29'), ['Galatians 3:14', 'Galatians 3:29']);
+    assert.deepEqual(normalized('Gen 12:3, and 22:18'), ['Genesis 12:3', 'Genesis 22:18']);
+    assert.deepEqual(normalized('Gen 12:3 & 22:18'), ['Genesis 12:3', 'Genesis 22:18']);
   });
 
   it('returns to the study book after a list ends', () => {
@@ -144,6 +161,56 @@ describe('false positives and non-canonical citations', () => {
     assert.deepEqual(normalized('a real Jonah.\n2. **There is a pattern**'), []);
     assert.deepEqual(normalized('11Q13, col. 2) applies Ps 82:1-2', {}), ['Psalms 82:1-2']);
   });
+
+  it('does not fall back to the study book after an unrecognized citation name', () => {
+    [
+      'He 3:1',
+      'Peter 3:21',
+      'Didache 3:1',
+      'Did. 3:1',
+      '1 Clem 3:1',
+      'Josephus, Ant. 3:1',
+      'b. Sanhedrin 3:1',
+      'Philo 3:1',
+      '4 Macc 3:1',
+      'Pss. Sol. 3:1',
+      'Avot 3:1',
+      'Ber. 3:1',
+      'Gen. Rab. 3:1',
+      'T. Levi 3:1',
+      'Targum 3:1',
+      'Eng. 3:1',
+      'ET 3:1'
+    ].forEach((text) => {
+      assert.deepEqual(normalized(text), [], text);
+    });
+  });
+
+  it('still links ordinary prose that happens to precede a bare reference', () => {
+    assert.deepEqual(normalized('Compare 2:19'), ['Ephesians 2:19']);
+    assert.deepEqual(normalized('Section 3:14-19'), ['Ephesians 3:14-19']);
+    assert.deepEqual(normalized('Behind 3:2'), ['Ephesians 3:2']);
+    assert.deepEqual(normalized('Echoing 3:2'), ['Ephesians 3:2']);
+    assert.deepEqual(normalized('Christ. 3:12-13'), ['Ephesians 3:12-13']);
+  });
+});
+
+describe('v./vv. context', () => {
+  it('defaults outline verse markers to the study chapter after a section break', () => {
+    const text = 'points back to 2:11-22.\n\n### 3. Flow of thought\n1. **v.1:** Paul\n2. **v.2:** He';
+    assert.deepEqual(normalized(text), ['Ephesians 2:11-22', 'Ephesians 3:1', 'Ephesians 3:2']);
+  });
+
+  it('keeps v./vv. inside the same paragraph or parenthetical as the named chapter', () => {
+    assert.deepEqual(
+      normalized('Isa 22:19 uses the word. The Hebrew there is X in v. 19 and Y in v. 21.'),
+      ['Isaiah 22:19', 'Isaiah 22:19', 'Isaiah 22:21']
+    );
+    assert.deepEqual(
+      normalized('In LXX Daniel 2 (vv. 18–19, 27–30, 47)'),
+      ['Daniel 2', 'Daniel 2:18-19', 'Daniel 2:27-30', 'Daniel 2:47']
+    );
+  });
 });
 
 describe('HTML linking', () => {
@@ -159,6 +226,14 @@ describe('HTML linking', () => {
   it('emits keyboard-focusable anchors', () => {
     const linked = ScriptureRefs.linkScriptureInHtml('<p>Eph 3:10</p>', EPH);
     assert.match(linked, /<a href="#" class="scripture-link"/);
+  });
+
+  it('keeps v. context across inline tags and resets it across paragraphs', () => {
+    const same = ScriptureRefs.linkScriptureInHtml('<p>Isa 22:19 uses the word in <em>v. 19</em>.</p>', EPH);
+    assert.match(same, /data-ref="Isaiah 22:19"/);
+    const reset = ScriptureRefs.linkScriptureInHtml('<p>See 2:11-22.</p><p><strong>v.1:</strong> Paul</p>', EPH);
+    assert.match(reset, /data-ref="Ephesians 3:1"/);
+    assert.doesNotMatch(reset, /data-ref="Ephesians 2:1"/);
   });
 });
 

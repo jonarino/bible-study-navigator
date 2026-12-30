@@ -104,7 +104,7 @@
     'Job': ['Job'],
     'Psalms': ['Psalms', 'Psalm', 'Pslm', 'Psa', 'Pss', 'Ps'],
     'Proverbs': ['Proverbs', 'Prov', 'Pro', 'Prv', 'Pr'],
-    'Ecclesiastes': ['Ecclesiastes', 'Eccl', 'Ecc', 'Qoh'],
+    'Ecclesiastes': ['Ecclesiastes', 'Eccles', 'Eccl', 'Ecc', 'Qoh'],
     'Song of Solomon': ['Song of Solomon', 'Song of Songs', 'Canticles', 'Canticle', 'Song', 'SOS', 'SoS', 'Cant'],
     'Isaiah': ['Isaiah', 'Isa', 'Is'],
     'Jeremiah': ['Jeremiah', 'Jer', 'Je', 'Jr'],
@@ -113,15 +113,15 @@
     'Daniel': ['Daniel', 'Dan', 'Da', 'Dn'],
     'Hosea': ['Hosea', 'Hos', 'Ho'],
     'Joel': ['Joel', 'Joe', 'Jl'],
-    'Amos': ['Amos'],
+    'Amos': ['Amos', 'Am'],
     'Obadiah': ['Obadiah', 'Obad', 'Ob'],
     'Jonah': ['Jonah', 'Jnh', 'Jon'],
-    'Micah': ['Micah', 'Mic', 'Mc'],
+    'Micah': ['Micah', 'Mic', 'Mi', 'Mc'],
     'Nahum': ['Nahum', 'Nah', 'Na'],
     'Habakkuk': ['Habakkuk', 'Hab', 'Hb'],
     'Zephaniah': ['Zephaniah', 'Zeph', 'Zep', 'Zp'],
     'Haggai': ['Haggai', 'Hag', 'Hg'],
-    'Zechariah': ['Zechariah', 'Zech', 'Zec', 'Zc'],
+    'Zechariah': ['Zechariah', 'Zech', 'Zch', 'Zec', 'Zc'],
     'Malachi': ['Malachi', 'Mal', 'Ml'],
     'Matthew': ['Matthew', 'Matt', 'Mat', 'Mt'],
     'Mark': ['Mark', 'Mrk', 'Mk', 'Mr'],
@@ -133,18 +133,18 @@
     '2 Corinthians': ['2 Corinthians', '2 Corinth', '2 Cor', '2Cor', '2 Co', 'II Corinthians', 'II Cor'],
     'Galatians': ['Galatians', 'Gal', 'Ga'],
     'Ephesians': ['Ephesians', 'Ephes', 'Eph'],
-    'Philippians': ['Philippians', 'Phil', 'Php', 'Pp'],
-    'Colossians': ['Colossians', 'Col', 'Co'],
+    'Philippians': ['Philippians', 'Phil', 'Php', 'Ph', 'Pp'],
+    'Colossians': ['Colossians', 'Col', 'Cl', 'Co'],
     '1 Thessalonians': ['1 Thessalonians', '1 Thess', '1 Thes', '1 Th', '1Thess', 'I Thessalonians', 'I Thess'],
     '2 Thessalonians': ['2 Thessalonians', '2 Thess', '2 Thes', '2 Th', '2Thess', 'II Thessalonians', 'II Thess'],
-    '1 Timothy': ['1 Timothy', '1 Tim', '1Tim', '1 Ti', '1Ti', 'I Timothy', 'I Tim'],
-    '2 Timothy': ['2 Timothy', '2 Tim', '2Tim', '2 Ti', '2Ti', 'II Timothy', 'II Tim'],
-    'Titus': ['Titus', 'Tit'],
+    '1 Timothy': ['1 Timothy', '1 Tim', '1Tim', '1 Ti', '1Ti', '1 Tm', '1Tm', 'I Timothy', 'I Tim'],
+    '2 Timothy': ['2 Timothy', '2 Tim', '2Tim', '2 Ti', '2Ti', '2 Tm', '2Tm', 'II Timothy', 'II Tim'],
+    'Titus': ['Titus', 'Tit', 'Tt'],
     'Philemon': ['Philemon', 'Philem', 'Phlm', 'Phm'],
     'Hebrews': ['Hebrews', 'Hebr', 'Heb'],
     'James': ['James', 'Jas', 'Jm', 'Jam'],
-    '1 Peter': ['1 Peter', '1 Pet', '1Pet', '1 Pt', '1Pe', 'I Peter', 'I Pet'],
-    '2 Peter': ['2 Peter', '2 Pet', '2Pet', '2 Pt', '2Pe', 'II Peter', 'II Pet'],
+    '1 Peter': ['1 Peter', '1 Pet', '1Pet', '1 Pt', '1 Pe', '1Pe', 'I Peter', 'I Pet'],
+    '2 Peter': ['2 Peter', '2 Pet', '2Pet', '2 Pt', '2 Pe', '2Pe', 'II Peter', 'II Pet'],
     '1 John': ['1 John', '1 Jn', '1Jn', '1 Joh', '1Joh', '1 Jo', 'I John', 'I Jn'],
     '2 John': ['2 John', '2 Jn', '2Jn', '2 Joh', '2Joh', 'II John', 'II Jn'],
     '3 John': ['3 John', '3 Jn', '3Jn', '3 Joh', '3Joh', 'III John', 'III Jn'],
@@ -155,8 +155,39 @@
   // Short aliases that are also ordinary English words. Only treat them as books
   // when the source text is capitalized / abbreviated in citation style.
   const CASE_SENSITIVE_ALIASES = new Set([
-    'is', 'am', 'la', 'ho', 'na', 'ac', 're', 'so', 'jud', 'mc', 'ne', 'da', 'ob'
+    'is', 'am', 'la', 'ho', 'na', 'ac', 're', 'so', 'jud', 'mc', 'ne', 'da', 'ob',
+    'mi', 'ph', 'cl', 'tt'
   ]);
+
+  const NUMBER_FORMS = {
+    '1': ['1', 'I', 'First', '1st'],
+    '2': ['2', 'II', 'Second', '2nd'],
+    '3': ['3', 'III', 'Third', '3rd']
+  };
+
+  const PROSE_LEADINS = {
+    in: true, of: true, and: true, to: true, on: true, at: true, for: true, from: true,
+    also: true, so: true, cf: true, compare: true, reach: true, what: true, behind: true,
+    after: true, like: true, section: true, up: true, the: true, until: true, where: true,
+    that: true, likely: true, finished: true, repeats: true, matching: true, toward: true,
+    dedicated: true, bridges: true, start: true, now: true, as: true, our: true, put: true,
+    tilts: true, given: true, is: true, makes: true, read: true, whether: true, echoing: true,
+    revisit: true, see: true, grounds: true, by: true, echoes: true, anticipates: true,
+    a: true, an: true, or: true, but: true, with: true, this: true, these: true, those: true,
+    then: true, than: true, into: true, about: true, through: true, before: true, between: true,
+    under: true, over: true, near: true, here: true, there: true, when: true, while: true,
+    because: true, since: true, plus: true, both: true, each: true, only: true, just: true,
+    even: true, still: true, yet: true, next: true, last: true, verse: true, verses: true,
+    chapter: true, chapters: true, passage: true, text: true, line: true, note: true
+  };
+
+  const AMBIGUOUS_BOOK_WORDS = {
+    peter: true, corinthians: true, samuel: true, kings: true, chronicles: true,
+    thessalonians: true, timothy: true
+  };
+
+  const LIST_SEPARATOR = /^\s*(?:[;,]\s*(?:and\s+)?|\s+and\s+|\s*&\s*)/i;
+  const BLOCK_BREAK = /\n\s*\n|\n(?=#{1,6}\s)|\n(?=\s*(?:[-*+]|\d+[.)])\s)/;
 
   const BOOKS = {};
   const BOOK_ORDER = [];
@@ -177,6 +208,15 @@
   Object.keys(ALIASES).forEach(function (book) {
     ALIASES[book].forEach(function (alias) {
       ALIAS_LIST.push({ alias: alias, book: book, key: normalizeAlias(alias) });
+    });
+  });
+  ALIAS_LIST.slice().forEach(function (item) {
+    const numbered = item.alias.match(/^(1|2|3)\s+(.*)$/);
+    if (!numbered) return;
+    NUMBER_FORMS[numbered[1]].forEach(function (form) {
+      if (form === numbered[1]) return;
+      const alias = form + ' ' + numbered[2];
+      ALIAS_LIST.push({ alias: alias, book: item.book, key: normalizeAlias(alias) });
     });
   });
   ALIAS_LIST.sort(function (a, b) { return b.alias.length - a.alias.length; });
@@ -386,6 +426,33 @@
     return NONCANONICAL_PREFIX.test(before);
   }
 
+  function precedingCitationLike(text, index) {
+    const before = text.slice(0, index).replace(/\s+$/, '');
+    if (!before) return false;
+    if (/(?:^|[^A-Za-z])(?:LXX|MT|ET|Eng\.?|Hebrew)$/i.test(before)) return true;
+    if (/(?:^|[^A-Za-z])(?:[bmyt]\.|T\.)\s*[A-Z][A-Za-z.]*$/i.test(before)) return true;
+
+    const tokenMatch = before.match(/([A-Za-z0-9][A-Za-z0-9.]*)$/);
+    if (!tokenMatch) return false;
+    const token = tokenMatch[1];
+    const bare = token.replace(/\.$/, '');
+    const key = bare.toLowerCase();
+    if (PROSE_LEADINS[key]) return false;
+    if (resolveBook(bare)) return false;
+    if (AMBIGUOUS_BOOK_WORDS[key]) return true;
+    // A trailing period on a longer word is usually a sentence boundary
+    // ("Christ. 3:12-13"), not a citation abbreviation ("Did. 3:1").
+    if (/\.$/.test(token)) return bare.length <= 5;
+    if (/^[A-Z]{2,5}$/.test(bare)) return true;
+    if (/^[A-Z][A-Za-z]+$/.test(bare)) return true;
+    return false;
+  }
+
+  function crossedBlock(source, from, to) {
+    if (to <= from) return false;
+    return BLOCK_BREAK.test(source.slice(from, to));
+  }
+
   function chapterOnlyAllowed(text, end) {
     const rest = text.slice(end);
     if (/^\s*:/.test(rest)) return false;
@@ -568,10 +635,17 @@
     let i = 0;
     let last = null;
     let expectContinuation = false;
-    let vvChapter = defaultChapter;
-    let vvBook = defaultBook;
+    let vvChapter = options.vvChapter || defaultChapter;
+    let vvBook = options.vvBook || defaultBook;
+    let contextFrom = 0;
 
     while (i < source.length) {
+      if (crossedBlock(source, contextFrom, i)) {
+        vvBook = defaultBook;
+        vvChapter = defaultChapter;
+        contextFrom = i;
+      }
+
       if (expectContinuation) {
         const cont = parseContinuation(source, i, last);
         if (cont) {
@@ -584,6 +658,7 @@
           last = matches[matches.length - 1];
           vvBook = cont.ref.book;
           vvChapter = cont.ref.endChapter || cont.ref.startChapter;
+          contextFrom = cont.end;
           i = cont.end;
           expectContinuation = false;
           continue;
@@ -613,6 +688,7 @@
           last = matches[matches.length - 1];
           vvBook = loc.ref.book;
           vvChapter = loc.ref.endChapter || loc.ref.startChapter;
+          contextFrom = loc.end;
           i = loc.end;
           continue;
         }
@@ -627,6 +703,7 @@
           ref: vv.ref
         });
         last = matches[matches.length - 1];
+        contextFrom = vv.end;
         i = vv.end;
         // Continue a vv. list: "vv. 18-19, 27-30, 47"
         while (true) {
@@ -650,6 +727,10 @@
       if (options.allowBare !== false) {
         const bare = parseBareChapterVerse(source, i, defaultBook);
         if (bare) {
+          if (precedingCitationLike(source, i) || precededByNoncanonical(source, i)) {
+            i = bare.end;
+            continue;
+          }
           matches.push({
             start: i,
             end: bare.end,
@@ -659,6 +740,7 @@
           last = matches[matches.length - 1];
           vvBook = bare.ref.book;
           vvChapter = bare.ref.endChapter || bare.ref.startChapter;
+          contextFrom = bare.end;
           i = bare.end;
           continue;
         }
@@ -666,7 +748,7 @@
 
       // Detect list punctuation after a successful match.
       if (last && i === last.end) {
-        const sep = source.slice(i).match(/^\s*(?:[;,]\s*|\s+and\s+)/i);
+        const sep = source.slice(i).match(LIST_SEPARATOR);
         if (sep) {
           expectContinuation = true;
           i += sep[0].length;
@@ -682,15 +764,10 @@
       i++;
       if (last && i > last.end) {
         const gap = source.slice(last.end, i);
-        if (/^\s*[;,]\s*$/.test(gap) || /^\s+and\s+$/i.test(gap)) {
+        if (LIST_SEPARATOR.test(gap) && gap.replace(LIST_SEPARATOR, '') === '') {
           expectContinuation = true;
-        } else if (!/^\s*$/.test(gap) && !/^\s*[;,]\s*$/.test(gap) && !/^\s+and\s+$/i.test(gap)) {
-          if (gap.replace(/\s+/g, '').length) {
-            // keep last for vv. context, but close list continuation unless we just saw a separator
-            if (!/^\s*[;,]\s*$/.test(source.slice(last.end, i)) && !/^\s+and\s+$/i.test(source.slice(last.end, i))) {
-              expectContinuation = false;
-            }
-          }
+        } else if (gap.replace(/\s+/g, '').length) {
+          expectContinuation = false;
         }
       }
     }
@@ -708,7 +785,7 @@
 
   function linkText(text, options) {
     const matches = findScriptureRefs(text, options);
-    if (!matches.length) return text;
+    if (!matches.length) return { html: text, last: null };
     let out = '';
     let cursor = 0;
     matches.forEach(function (match) {
@@ -721,25 +798,47 @@
       cursor = match.end;
     });
     out += text.slice(cursor);
-    return out;
+    return { html: out, last: matches[matches.length - 1] };
   }
 
   function linkScriptureInHtml(html, options) {
+    options = options || {};
     const source = String(html || '');
     const parts = source.split(/(<[^>]+>)/);
-    let skipDepth = 0;
     const skipTags = { code: true, pre: true, a: true, script: true, style: true, textarea: true };
+    const blockTags = { p: true, li: true, h1: true, h2: true, h3: true, h4: true, h5: true, h6: true, blockquote: true, div: true, section: true, article: true, tr: true, ul: true, ol: true, table: true, br: true, hr: true };
+    const passageContext = parsePassageContext(options.passage || '');
+    let skipDepth = 0;
+    let vvBook = options.vvBook || options.book || passageContext.book;
+    let vvChapter = options.vvChapter || options.chapter || passageContext.chapter;
     return parts.map(function (part) {
       if (!part) return part;
       if (part[0] === '<') {
         const close = part.match(/^<\/\s*([A-Za-z0-9]+)/);
         const open = part.match(/^<\s*([A-Za-z0-9]+)/);
-        if (close && skipTags[close[1].toLowerCase()]) skipDepth = Math.max(0, skipDepth - 1);
-        else if (open && skipTags[open[1].toLowerCase()] && !/\/>$/.test(part) && part[1] !== '/') skipDepth++;
+        const tag = ((close && close[1]) || (open && open[1]) || '').toLowerCase();
+        if (close && skipTags[tag]) skipDepth = Math.max(0, skipDepth - 1);
+        else if (open && skipTags[tag] && !/\/>$/.test(part) && part[1] !== '/') skipDepth++;
+        if (blockTags[tag]) {
+          vvBook = options.book || passageContext.book;
+          vvChapter = options.chapter || passageContext.chapter;
+        }
         return part;
       }
       if (skipDepth) return part;
-      return linkText(part, options);
+      const linked = linkText(part, {
+        passage: options.passage,
+        book: options.book,
+        chapter: options.chapter,
+        allowBare: options.allowBare,
+        vvBook: vvBook,
+        vvChapter: vvChapter
+      });
+      if (linked.last) {
+        vvBook = linked.last.ref.book;
+        vvChapter = linked.last.ref.endChapter || linked.last.ref.startChapter;
+      }
+      return linked.html;
     }).join('');
   }
 
