@@ -1,0 +1,9 @@
+OpenBible.info Bible cross references
+https://www.openbible.info/labs/cross-references/
+Download: https://a.openbible.info/data/cross-references.zip
+Data version: 2026-12-28; source header: From Verse	To Verse	Votes	#www.openbible.info CC-BY 2026-12-28
+Licence: CC BY (https://creativecommons.org/licenses/by/4.0/)
+Cross-reference data from OpenBible.info, used under CC BY.
+Drawn mainly from the public-domain Treasury of Scripture Knowledge.
+
+Changes: Negative and zero-vote rows were dropped. Each verse keeps at most the top 8 remaining targets, ranked by votes. The table was split into one JSON file per book and OSIS labels are converted for display.
