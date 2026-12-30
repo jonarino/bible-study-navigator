@@ -9,6 +9,7 @@
 <script src="scripture-refs.js"></script>
 <script src="citation-index.js"></script>
 <script src="openbible-xrefs.js"></script>
+<script src="series.js"></script>
 <style>
   :root {
     --bg: #0f1419;
@@ -52,7 +53,37 @@
   }
   #sidebar-header svg { width: 28px; height: 28px; }
   #sidebar-header h1 { margin: 0; font-size: 16px; font-weight: 600; }
-  #search { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  #search { padding: 12px 16px 8px; }
+  #series-nav {
+    padding: 0 12px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .series-chip {
+    background: #21262d;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .series-chip:hover { background: var(--highlight); border-color: var(--accent); }
+  .series-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .series-chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(88,166,255,0.08);
+  }
+  .series-chip .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .series-chip.active .count { color: var(--accent); }
   #search input {
     width: 100%;
     padding: 10px 14px;
@@ -68,6 +99,7 @@
   #note-list { flex: 1; overflow-y: auto; }
   .series-group { border-bottom: 1px solid var(--border); }
   .series-header {
+    width: 100%;
     padding: 10px 16px;
     font-size: 12px;
     font-weight: 600;
@@ -79,8 +111,13 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border: 0;
+    font-family: inherit;
+    text-align: left;
   }
   .series-header:hover { background: var(--highlight); }
+  .series-header:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .series-header.active { color: var(--text); }
   .note-item {
     padding: 14px 16px;
     border-bottom: 1px solid var(--border);
@@ -128,8 +165,36 @@
     line-height: 1.65;
   }
   #content h1 { font-size: 1.75em; margin-top: 0; margin-bottom: 0.6em; }
-  #content h2 { font-size: 1.35em; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 1.4em; }
-  #content h3 { font-size: 1.15em; margin-top: 1.2em; }
+  #content h2 { font-size: 1.35em; border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 1.4em; scroll-margin-top: 16px; }
+  #content h3 { font-size: 1.15em; margin-top: 1.2em; scroll-margin-top: 16px; }
+  .study-meta {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0 0 14px;
+  }
+  .study-toc {
+    margin: 0 0 1.4em;
+    padding: 12px 14px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  #content .study-toc h2 {
+    margin: 0 0 8px;
+    padding: 0;
+    border: 0;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .study-toc ol { margin: 0; padding-left: 18px; }
+  .study-toc li { margin: 3px 0; }
+  .study-toc li.toc-h3 { margin-left: 12px; }
+  .study-toc a { color: var(--accent); text-decoration: none; }
+  .study-toc a:hover { color: var(--accent-hover); text-decoration: underline; }
+  .study-toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #content blockquote { border-left: 3px solid var(--accent); margin: 1.2em 0; padding-left: 1em; color: #c9d1d9; }
   #content table { border-collapse: collapse; width: 100%; margin: 1.2em 0; font-size: 0.95em; }
   #content th, #content td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
@@ -478,6 +543,7 @@
   <div id="search">
     <input type="text" id="search-input" placeholder="Search notes, verses, topics…">
   </div>
+  <div id="series-nav" role="navigation" aria-label="Study series"></div>
   <div id="note-list"></div>
 </div>
 <div id="main">
@@ -510,6 +576,7 @@
 let notes = [];
 let currentNote = null;
 let currentSeries = null;
+let currentQuery = '';
 let citationIndex = null;
 let graphFilters = { query: '', book: '', sharedOnly: false };
 let currentVersion = localStorage.getItem('bibleVersion') || 'kjv';
@@ -528,29 +595,52 @@ versionSelect.onchange = () => {
 // ===== Load & Sort =====
 async function loadNotes() {
   const res = await fetch('notes.json');
-  notes = await res.json();
-  notes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  notes = StudySeries.sortNotes(await res.json());
   citationIndex = window.CitationIndex ? CitationIndex.buildCitationIndex(notes) : null;
-  renderNoteList(notes);
-  if (notes.length) selectNote(notes[0]);
+  renderSeriesNav();
+  renderNoteList(visibleNotes());
+  const newest = StudySeries.newestNote(notes);
+  if (newest) selectNote(newest);
 }
 
-// ===== Grouping for future multi-thread support =====
 function getSeriesKey(note) {
-  const seriesTag = note.tags?.find(t => t.includes('-') || t.length > 3);
-  if (seriesTag) return seriesTag.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  const book = (note.passage || '').split(/[\s:]/)[0] || 'General';
-  return book;
+  return StudySeries.getSeriesName(note);
 }
 
-function groupNotes(list) {
-  const groups = {};
-  list.forEach(note => {
-    const key = getSeriesKey(note);
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(note);
+function visibleNotes() {
+  return StudySeries.filterNotes(notes, {
+    query: currentQuery,
+    series: currentQuery ? '' : (currentSeries || '')
   });
-  return groups;
+}
+
+function renderSeriesNav() {
+  const nav = document.getElementById('series-nav');
+  if (!nav) return;
+  const series = StudySeries.listSeries(notes);
+  const total = notes.length;
+  let html = '<button type="button" class="series-chip' + (!currentSeries ? ' active' : '') +
+    '" data-series="">All <span class="count">' + total + '</span></button>';
+  series.forEach(item => {
+    html += '<button type="button" class="series-chip' + (currentSeries === item.name ? ' active' : '') +
+      '" data-series="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) +
+      ' <span class="count">' + item.count + '</span></button>';
+  });
+  nav.innerHTML = html;
+  nav.querySelectorAll('.series-chip').forEach(btn => {
+    btn.addEventListener('click', () => selectSeries(btn.dataset.series || ''));
+  });
+}
+
+function selectSeries(name) {
+  currentSeries = name || null;
+  renderSeriesNav();
+  const list = visibleNotes();
+  renderNoteList(list);
+  if (!currentQuery && currentSeries && currentNote && getSeriesKey(currentNote) !== currentSeries) {
+    const next = list[0];
+    if (next) selectNote(next);
+  }
 }
 
 // ===== Date formatting =====
@@ -567,20 +657,29 @@ function formatDate(iso) {
 function renderNoteList(list) {
   const container = document.getElementById('note-list');
   container.innerHTML = '';
-  const groups = groupNotes(list);
-  Object.keys(groups).sort().forEach(series => {
+  const groups = StudySeries.groupNotes(list);
+  if (!groups.length) {
+    container.innerHTML = '<p class="muted" style="padding:16px;color:var(--muted);">No studies match this search.</p>';
+    return;
+  }
+  groups.forEach(group => {
     const groupDiv = document.createElement('div');
     groupDiv.className = 'series-group';
-    const header = document.createElement('div');
-    header.className = 'series-header';
-    header.innerHTML = `<span>${series}</span><span>${groups[series].length}</span>`;
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.className = 'series-header' + (currentSeries === group.name ? ' active' : '');
+    header.innerHTML = `<span>${escapeHtml(group.name)}</span><span>${group.notes.length}</span>`;
     header.onclick = () => {
-      const items = groupDiv.querySelectorAll('.note-item');
-      const hidden = items[0]?.style.display === 'none';
-      items.forEach(el => el.style.display = hidden ? '' : 'none');
+      if (currentQuery) {
+        const items = groupDiv.querySelectorAll('.note-item');
+        const hidden = items[0]?.style.display === 'none';
+        items.forEach(el => el.style.display = hidden ? '' : 'none');
+        return;
+      }
+      selectSeries(currentSeries === group.name ? '' : group.name);
     };
     groupDiv.appendChild(header);
-    groups[series].forEach(note => {
+    group.notes.forEach(note => {
       const div = document.createElement('div');
       div.className = 'note-item' + (currentNote && currentNote.id === note.id ? ' active' : '');
       const addenda = getAddenda(note);
@@ -596,20 +695,79 @@ function renderNoteList(list) {
   });
 }
 
+function studyMetaHtml(note) {
+  const bits = [];
+  bits.push(escapeHtml(getSeriesKey(note)));
+  if (note.source) bits.push(escapeHtml(note.source));
+  if (note.passage) bits.push(escapeHtml(note.passage));
+  if (note.date) bits.push(escapeHtml(formatDate(note.date)));
+  return '<p class="study-meta">' + bits.join(' · ') + '</p>';
+}
+
+function assignHeadingIds(root) {
+  if (!root) return [];
+  const used = {};
+  const headings = [];
+  root.querySelectorAll('h2, h3').forEach(heading => {
+    const text = (heading.textContent || '').trim();
+    if (!text) return;
+    const id = StudySeries.slugifyHeading(text, used);
+    heading.id = id;
+    headings.push({
+      level: heading.tagName === 'H3' ? 3 : 2,
+      text: text,
+      id: id
+    });
+  });
+  return headings;
+}
+
+function renderStudyToc(headings) {
+  if (!headings || headings.length < 2) return '';
+  let html = '<nav class="study-toc" aria-label="Study contents"><h2>Contents</h2><ol>';
+  headings.forEach(item => {
+    html += '<li class="toc-h' + item.level + '"><a href="#' + escapeHtml(item.id) + '">' +
+      escapeHtml(item.text) + '</a></li>';
+  });
+  html += '</ol></nav>';
+  return html;
+}
+
+function wireStudyToc() {
+  document.querySelectorAll('.study-toc a').forEach(link => {
+    link.addEventListener('click', event => {
+      const id = (link.getAttribute('href') || '').replace(/^#/, '');
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    });
+  });
+}
+
 function selectNote(note) {
   currentNote = note;
   document.getElementById('current-title').textContent = note.title;
   const addenda = getAddenda(note);
-  const html = renderAddendaJump(addenda) +
+  const html = studyMetaHtml(note) +
+    renderAddendaJump(addenda) +
     '<div class="study-body">' + renderMarkdown(note.content) + '</div>' +
     renderAddendaSection(addenda) +
     renderRelatedStudies(note);
   document.getElementById('content').innerHTML = html;
   linkScriptureRefs(note);
+  const studyBody = document.querySelector('#content .study-body');
+  const headings = assignHeadingIds(studyBody);
+  const toc = renderStudyToc(headings);
+  if (toc && studyBody) studyBody.insertAdjacentHTML('beforebegin', toc);
   wireAddendaJump();
+  wireStudyToc();
   wireStudyLinks(document.getElementById('content'));
   document.getElementById('content').scrollTop = 0;
-  renderNoteList(notes);
+  renderSeriesNav();
+  renderNoteList(visibleNotes());
 }
 
 // ===== Addenda (optional follow-up notes attached to a study) =====
@@ -1034,6 +1192,7 @@ function wireStudyLinks(root) {
 function selectById(id, addendumId) {
   const note = notes.find(n => n.id === id);
   if (!note) return;
+  if (currentSeries && getSeriesKey(note) !== currentSeries) currentSeries = null;
   selectNote(note);
   if (addendumId) {
     const anchor = 'addendum-' + String(addendumId).replace(/[^A-Za-z0-9_-]/g, '-');
@@ -1064,15 +1223,8 @@ function closeVersePanel() {
 
 // ===== Events =====
 document.getElementById('search-input').addEventListener('input', e => {
-  const q = e.target.value.toLowerCase();
-  const filtered = notes.filter(n => 
-    n.title.toLowerCase().includes(q) || 
-    (n.content || '').toLowerCase().includes(q) || 
-    (n.passage || '').toLowerCase().includes(q) ||
-    (n.tags || []).some(t => t.toLowerCase().includes(q)) ||
-    addendaSearchText(n).includes(q)
-  );
-  renderNoteList(filtered);
+  currentQuery = e.target.value;
+  renderNoteList(visibleNotes());
 });
 
 document.getElementById('menu-btn').onclick = openSidebar;
