@@ -1,0 +1,413 @@
+{
+  "source": "OpenBible.info Bible Cross References",
+  "sourceUrl": "https://www.openbible.info/labs/cross-references/",
+  "downloadUrl": "https://a.openbible.info/data/cross-references.zip",
+  "license": "CC-BY",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Cross-reference data from OpenBible.info, used under CC BY.",
+  "updated": "2026-12-28",
+  "header": "From Verse\tTo Verse\tVotes\t#www.openbible.info CC-BY 2026-12-28",
+  "topN": 8,
+  "minVotes": 1,
+  "sourceRows": 344799,
+  "keptRows": 341528,
+  "changes": "Negative and zero-vote rows were dropped. Each verse keeps at most the top 8 remaining targets, ranked by votes. The table was split into one JSON file per book and OSIS labels are converted for display.",
+  "books": [
+    {
+      "osis": "Gen",
+      "file": "gen.json",
+      "verses": 1377,
+      "bytes": 158546
+    },
+    {
+      "osis": "Exod",
+      "file": "exod.json",
+      "verses": 1083,
+      "bytes": 124075
+    },
+    {
+      "osis": "Lev",
+      "file": "lev.json",
+      "verses": 747,
+      "bytes": 86169
+    },
+    {
+      "osis": "Num",
+      "file": "num.json",
+      "verses": 1018,
+      "bytes": 107336
+    },
+    {
+      "osis": "Deut",
+      "file": "deut.json",
+      "verses": 916,
+      "bytes": 114080
+    },
+    {
+      "osis": "Josh",
+      "file": "josh.json",
+      "verses": 600,
+      "bytes": 64993
+    },
+    {
+      "osis": "Judg",
+      "file": "judg.json",
+      "verses": 538,
+      "bytes": 58747
+    },
+    {
+      "osis": "Ruth",
+      "file": "ruth.json",
+      "verses": 79,
+      "bytes": 8228
+    },
+    {
+      "osis": "1Sam",
+      "file": "1sam.json",
+      "verses": 747,
+      "bytes": 83792
+    },
+    {
+      "osis": "2Sam",
+      "file": "2sam.json",
+      "verses": 639,
+      "bytes": 72773
+    },
+    {
+      "osis": "1Kgs",
+      "file": "1kgs.json",
+      "verses": 753,
+      "bytes": 91570
+    },
+    {
+      "osis": "2Kgs",
+      "file": "2kgs.json",
+      "verses": 684,
+      "bytes": 84779
+    },
+    {
+      "osis": "1Chr",
+      "file": "1chr.json",
+      "verses": 757,
+      "bytes": 75776
+    },
+    {
+      "osis": "2Chr",
+      "file": "2chr.json",
+      "verses": 800,
+      "bytes": 95414
+    },
+    {
+      "osis": "Ezra",
+      "file": "ezra.json",
+      "verses": 248,
+      "bytes": 25383
+    },
+    {
+      "osis": "Neh",
+      "file": "neh.json",
+      "verses": 365,
+      "bytes": 38192
+    },
+    {
+      "osis": "Esth",
+      "file": "esth.json",
+      "verses": 151,
+      "bytes": 16944
+    },
+    {
+      "osis": "Job",
+      "file": "job.json",
+      "verses": 1030,
+      "bytes": 126269
+    },
+    {
+      "osis": "Ps",
+      "file": "ps.json",
+      "verses": 2448,
+      "bytes": 342110
+    },
+    {
+      "osis": "Prov",
+      "file": "prov.json",
+      "verses": 898,
+      "bytes": 123429
+    },
+    {
+      "osis": "Eccl",
+      "file": "eccl.json",
+      "verses": 221,
+      "bytes": 30495
+    },
+    {
+      "osis": "Song",
+      "file": "song.json",
+      "verses": 116,
+      "bytes": 15912
+    },
+    {
+      "osis": "Isa",
+      "file": "isa.json",
+      "verses": 1283,
+      "bytes": 186087
+    },
+    {
+      "osis": "Jer",
+      "file": "jer.json",
+      "verses": 1328,
+      "bytes": 183061
+    },
+    {
+      "osis": "Lam",
+      "file": "lam.json",
+      "verses": 153,
+      "bytes": 20698
+    },
+    {
+      "osis": "Ezek",
+      "file": "ezek.json",
+      "verses": 1193,
+      "bytes": 153563
+    },
+    {
+      "osis": "Dan",
+      "file": "dan.json",
+      "verses": 345,
+      "bytes": 44649
+    },
+    {
+      "osis": "Hos",
+      "file": "hos.json",
+      "verses": 196,
+      "bytes": 28118
+    },
+    {
+      "osis": "Joel",
+      "file": "joel.json",
+      "verses": 73,
+      "bytes": 9905
+    },
+    {
+      "osis": "Amos",
+      "file": "amos.json",
+      "verses": 146,
+      "bytes": 20383
+    },
+    {
+      "osis": "Obad",
+      "file": "obad.json",
+      "verses": 21,
+      "bytes": 3132
+    },
+    {
+      "osis": "Jonah",
+      "file": "jonah.json",
+      "verses": 47,
+      "bytes": 6355
+    },
+    {
+      "osis": "Mic",
+      "file": "mic.json",
+      "verses": 105,
+      "bytes": 15598
+    },
+    {
+      "osis": "Nah",
+      "file": "nah.json",
+      "verses": 47,
+      "bytes": 6263
+    },
+    {
+      "osis": "Hab",
+      "file": "hab.json",
+      "verses": 55,
+      "bytes": 8258
+    },
+    {
+      "osis": "Zeph",
+      "file": "zeph.json",
+      "verses": 53,
+      "bytes": 7814
+    },
+    {
+      "osis": "Hag",
+      "file": "hag.json",
+      "verses": 37,
+      "bytes": 4822
+    },
+    {
+      "osis": "Zech",
+      "file": "zech.json",
+      "verses": 206,
+      "bytes": 29988
+    },
+    {
+      "osis": "Mal",
+      "file": "mal.json",
+      "verses": 55,
+      "bytes": 8623
+    },
+    {
+      "osis": "Matt",
+      "file": "matt.json",
+      "verses": 1036,
+      "bytes": 148533
+    },
+    {
+      "osis": "Mark",
+      "file": "mark.json",
+      "verses": 645,
+      "bytes": 84272
+    },
+    {
+      "osis": "Luke",
+      "file": "luke.json",
+      "verses": 1106,
+      "bytes": 148369
+    },
+    {
+      "osis": "John",
+      "file": "john.json",
+      "verses": 854,
+      "bytes": 117479
+    },
+    {
+      "osis": "Acts",
+      "file": "acts.json",
+      "verses": 972,
+      "bytes": 130748
+    },
+    {
+      "osis": "Rom",
+      "file": "rom.json",
+      "verses": 431,
+      "bytes": 61924
+    },
+    {
+      "osis": "1Cor",
+      "file": "1cor.json",
+      "verses": 425,
+      "bytes": 57519
+    },
+    {
+      "osis": "2Cor",
+      "file": "2cor.json",
+      "verses": 256,
+      "bytes": 36112
+    },
+    {
+      "osis": "Gal",
+      "file": "gal.json",
+      "verses": 148,
+      "bytes": 21487
+    },
+    {
+      "osis": "Eph",
+      "file": "eph.json",
+      "verses": 155,
+      "bytes": 23162
+    },
+    {
+      "osis": "Phil",
+      "file": "phil.json",
+      "verses": 104,
+      "bytes": 15474
+    },
+    {
+      "osis": "Col",
+      "file": "col.json",
+      "verses": 95,
+      "bytes": 13897
+    },
+    {
+      "osis": "1Thess",
+      "file": "1thess.json",
+      "verses": 89,
+      "bytes": 13091
+    },
+    {
+      "osis": "2Thess",
+      "file": "2thess.json",
+      "verses": 47,
+      "bytes": 6534
+    },
+    {
+      "osis": "1Tim",
+      "file": "1tim.json",
+      "verses": 113,
+      "bytes": 16318
+    },
+    {
+      "osis": "2Tim",
+      "file": "2tim.json",
+      "verses": 82,
+      "bytes": 12031
+    },
+    {
+      "osis": "Titus",
+      "file": "titus.json",
+      "verses": 46,
+      "bytes": 6611
+    },
+    {
+      "osis": "Phlm",
+      "file": "phlm.json",
+      "verses": 25,
+      "bytes": 3055
+    },
+    {
+      "osis": "Heb",
+      "file": "heb.json",
+      "verses": 303,
+      "bytes": 42231
+    },
+    {
+      "osis": "Jas",
+      "file": "jas.json",
+      "verses": 106,
+      "bytes": 15647
+    },
+    {
+      "osis": "1Pet",
+      "file": "1pet.json",
+      "verses": 105,
+      "bytes": 15764
+    },
+    {
+      "osis": "2Pet",
+      "file": "2pet.json",
+      "verses": 60,
+      "bytes": 8655
+    },
+    {
+      "osis": "1John",
+      "file": "1john.json",
+      "verses": 105,
+      "bytes": 16187
+    },
+    {
+      "osis": "2John",
+      "file": "2john.json",
+      "verses": 13,
+      "bytes": 1845
+    },
+    {
+      "osis": "3John",
+      "file": "3john.json",
+      "verses": 15,
+      "bytes": 1995
+    },
+    {
+      "osis": "Jude",
+      "file": "jude.json",
+      "verses": 25,
+      "bytes": 3641
+    },
+    {
+      "osis": "Rev",
+      "file": "rev.json",
+      "verses": 402,
+      "bytes": 54110
+    }
+  ]
+}

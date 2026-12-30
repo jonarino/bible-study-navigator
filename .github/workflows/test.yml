@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: '20'
       - name: Run parser regression tests
-        run: node --test tests/scripture-refs.test.js
+        run: node --test tests/scripture-refs.test.js tests/citation-index.test.js tests/openbible-xrefs.test.js
       - name: Scan notes.json
         run: node tests/scan-notes.js
+      - name: Scan citation index
+        run: node tests/scan-citations.js
