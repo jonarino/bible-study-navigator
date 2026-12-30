@@ -189,9 +189,9 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  .study-toc ol { margin: 0; padding-left: 18px; }
+  .study-toc ul { margin: 0; padding-left: 18px; }
   .study-toc li { margin: 3px 0; }
-  .study-toc li.toc-h3 { margin-left: 12px; }
+  .study-toc ul ul { margin: 2px 0 6px; padding-left: 16px; }
   .study-toc a { color: var(--accent); text-decoration: none; }
   .study-toc a:hover { color: var(--accent-hover); text-decoration: underline; }
   .study-toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -724,12 +724,22 @@ function assignHeadingIds(root) {
 
 function renderStudyToc(headings) {
   if (!headings || headings.length < 2) return '';
-  let html = '<nav class="study-toc" aria-label="Study contents"><h2>Contents</h2><ol>';
-  headings.forEach(item => {
-    html += '<li class="toc-h' + item.level + '"><a href="#' + escapeHtml(item.id) + '">' +
-      escapeHtml(item.text) + '</a></li>';
+  const tree = StudySeries.nestHeadings(headings);
+  let html = '<nav class="study-toc" aria-label="Study contents"><h2>Contents</h2><ul>';
+  tree.forEach(item => {
+    html += '<li class="toc-h2"><a href="#' + escapeHtml(item.id) + '">' +
+      escapeHtml(item.text) + '</a>';
+    if (item.children && item.children.length) {
+      html += '<ul>';
+      item.children.forEach(child => {
+        html += '<li class="toc-h3"><a href="#' + escapeHtml(child.id) + '">' +
+          escapeHtml(child.text) + '</a></li>';
+      });
+      html += '</ul>';
+    }
+    html += '</li>';
   });
-  html += '</ol></nav>';
+  html += '</ul></nav>';
   return html;
 }
 

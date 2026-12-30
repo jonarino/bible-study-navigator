@@ -192,6 +192,26 @@
     return headings;
   }
 
+  function nestHeadings(headings) {
+    const tree = [];
+    (Array.isArray(headings) ? headings : []).forEach(function (item) {
+      if (!item) return;
+      if (item.level === 3 && tree.length) {
+        const parent = tree[tree.length - 1];
+        if (!parent.children) parent.children = [];
+        parent.children.push(item);
+        return;
+      }
+      tree.push({
+        level: item.level,
+        text: item.text,
+        id: item.id,
+        children: []
+      });
+    });
+    return tree;
+  }
+
   return {
     DEFAULT_SERIES: DEFAULT_SERIES,
     getSeriesName: getSeriesName,
@@ -204,6 +224,7 @@
     noteMatchesQuery: noteMatchesQuery,
     filterNotes: filterNotes,
     extractHeadings: extractHeadings,
+    nestHeadings: nestHeadings,
     slugifyHeading: slugifyHeading
   };
 });

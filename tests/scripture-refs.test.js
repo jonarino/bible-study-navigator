@@ -150,6 +150,8 @@ describe('false positives and non-canonical citations', () => {
     assert.deepEqual(normalized('m. Hagigah 2:3–4'), []);
     assert.deepEqual(normalized('MT 2:15'), []);
     assert.deepEqual(normalized('Psalm 68:18 [MT 68:19; LXX 67:19]'), ['Psalms 68:18']);
+    assert.deepEqual(normalized('Hos 2:6 [2:8 LXX]'), ['Hosea 2:6']);
+    assert.deepEqual(normalized('Hos 2:6 [LXX 2:8]'), ['Hosea 2:6']);
   });
 
   it('still links a canonical citation that is merely labeled LXX', () => {

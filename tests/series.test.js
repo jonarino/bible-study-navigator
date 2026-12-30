@@ -116,6 +116,19 @@ describe('search, headings, and cross-series indexes', () => {
     assert.equal(headings[0].id, 'bridge');
   });
 
+  it('nests subsection headings under the preceding section', () => {
+    const tree = StudySeries.nestHeadings([
+      { level: 2, text: '1. Context and overview', id: 'context' },
+      { level: 2, text: '3. Word studies', id: 'words' },
+      { level: 3, text: 'Verses 11–18 (main focus)', id: 'verses' },
+      { level: 2, text: '4. Old Testament', id: 'ot' }
+    ]);
+    assert.equal(tree.length, 3);
+    assert.equal(tree[1].text, '3. Word studies');
+    assert.deepEqual(tree[1].children.map((item) => item.text), ['Verses 11–18 (main focus)']);
+    assert.equal(tree[2].children.length, 0);
+  });
+
   it('builds related studies and citations across series', () => {
     const index = CitationIndex.buildCitationIndex(fixtures);
     const related = CitationIndex.relatedStudies(index, 'eph-new', 5);
