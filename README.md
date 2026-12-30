@@ -3,15 +3,17 @@
 A simple, local web app for navigating your Bible Study bot notes. No server required — just open `index.html` in a browser.
 
 ## Features
-- Sidebar list of study sessions, grouped by series, with series switching and counts
-- Full-text search across titles, content, passages, tags, series, source, and addenda
-- Markdown rendering of study notes, with an in-study table of contents from the headings
+- Sidebar list of study sessions, grouped by series and passage, with series switching and counts
+- Full-text search with highlighted matches and result snippets
+- Markdown rendering of study notes, with the title first and a light in-study contents list
+- Previous and next study navigation within a series
+- Shareable study and addendum URLs, with browser back and forward
 - Clickable scripture references that load the verse (KJV or NET) into a side panel
-- Pin multiple verses for side-by-side comparison
+- Pin multiple verses for side-by-side comparison; pinned verses persist across reloads
 - Cross-Refs view grouped by book and chapter, with filters for passage, book, and shared citations
 - Verse panel lists other studies that cite the opened passage, plus ranked OpenBible.info cross references
 - Related studies ranked by shared citations, including studies from other series
-- Dark theme optimized for reading
+- Dark and light reading themes
 
 ## How to use
 1. Download the folder (or the individual files).
@@ -86,7 +88,7 @@ Each addendum is an object:
 
 Only `id`, `title`, `date`, and `content` are needed; `passage` and `question` may be omitted. To attach a follow-up, add the object to the `addenda` array of the study it belongs to (create the array if it is not there yet), then refresh the page.
 
-In the app, studies with addenda show a small badge in the sidebar. The study view shows a jump link near the top and an Addenda section below the main study, rendered with the same Markdown and scripture links. Search and the Cross-Refs view also include addendum titles, questions, passages, and content.
+In the app, studies with addenda show a small badge in the sidebar. The study view shows a jump link near the top and an Addenda section below the main study, rendered with the same Markdown and scripture links. Search and the Cross-Refs view also include addendum titles, questions, passages, and content. Each study has a shareable URL such as `#/study/wed-2-corinthians-12-11-21`, and an addendum can be opened with `#/study/<study-id>/addenda/<addendum-id>`.
 
 ## Scripture references
 `scripture-refs.js` parses citations into normalized references (`book`, chapter, verse range) and turns them into keyboard-accessible links. Bare references such as `3:10` use the current study passage, or an addendum passage when one is present. List continuations such as `Gen 12:3; 22:18` keep the preceding book.
